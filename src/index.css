@@ -1,0 +1,349 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Typography System */
+  --font-ui: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-headline: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-brand: "Comfortaa", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Material You (M3) Dynamic Color Tokens */
+  --color-m3-surface: var(--m3-shell);
+  --color-m3-shell: var(--m3-shell);
+  --color-m3-sheet: var(--m3-sheet);
+  --color-m3-surface-low: var(--m3-tonal-low);
+  --color-m3-surface-container: var(--m3-tonal);
+  --color-m3-surface-high: var(--m3-tonal-hover);
+  --color-m3-surface-lowest: var(--m3-sheet);
+  --color-m3-search: var(--m3-search);
+  --color-m3-on-surface: var(--m3-on-surface);
+  --color-m3-on-surface-variant: var(--m3-on-surface-variant);
+  --color-m3-outline: var(--m3-outline);
+  --color-m3-outline-variant: var(--m3-divider);
+  --color-m3-primary: var(--m3-primary);
+  --color-m3-on-primary: var(--m3-on-primary);
+  --color-m3-primary-container: var(--m3-active-pill);
+  --color-m3-on-primary-container: var(--m3-active-pill-text);
+  --color-m3-secondary-container: var(--m3-secondary-container);
+  --color-m3-on-secondary-container: var(--m3-on-secondary-container);
+  --color-m3-fab-bg: var(--m3-fab-bg);
+  --color-m3-fab-fg: var(--m3-fab-fg);
+}
+
+/* ============================================================================
+   Scriptio Material You (M3) Dynamic Color Seeds — Light & Dark
+   ============================================================================ */
+
+/* 1. Pixel Blue (Default) */
+:root,
+:root[data-m3-seed="pixel-blue"] {
+  --m3-shell: #F8F9FD;
+  --m3-sheet: #FFFFFF;
+  --m3-tonal-low: #F1F4FA;
+  --m3-tonal: #EAEFF8;
+  --m3-tonal-hover: #E2E8F4;
+  --m3-search: #EAEFF8;
+  --m3-on-surface: #181C22;
+  --m3-on-surface-variant: #444B58;
+  --m3-outline: #737B8A;
+  --m3-divider: #D3DAE6;
+  --m3-primary: #1B5EBA;
+  --m3-on-primary: #FFFFFF;
+  --m3-active-pill: #D6E3FF;
+  --m3-active-pill-text: #001B3E;
+  --m3-secondary-container: #DCE3F2;
+  --m3-on-secondary-container: #152238;
+  --m3-fab-bg: #D6E3FF;
+  --m3-fab-fg: #001B3E;
+}
+
+.dark,
+.dark[data-m3-seed="pixel-blue"] {
+  --m3-shell: #181B22;
+  --m3-sheet: #111318;
+  --m3-tonal-low: #1A1E26;
+  --m3-tonal: #1E222B;
+  --m3-tonal-hover: #262B36;
+  --m3-search: #1E222B;
+  --m3-on-surface: #E4E7F0;
+  --m3-on-surface-variant: #A7B0C0;
+  --m3-outline: #778091;
+  --m3-divider: #2E3442;
+  --m3-primary: #A9C7FF;
+  --m3-on-primary: #003063;
+  --m3-active-pill: #00468C;
+  --m3-active-pill-text: #D6E3FF;
+  --m3-secondary-container: #2B364B;
+  --m3-on-secondary-container: #D7E2F9;
+  --m3-fab-bg: #00468C;
+  --m3-fab-fg: #D6E3FF;
+}
+
+/* 2. Slate Red (Crimson) */
+:root[data-m3-seed="crimson"] {
+  --m3-shell: #FDF8F7;
+  --m3-sheet: #FFFFFF;
+  --m3-tonal-low: #F7EFEE;
+  --m3-tonal: #F2E7E5;
+  --m3-tonal-hover: #ECDDDA;
+  --m3-search: #F2E7E5;
+  --m3-on-surface: #211A19;
+  --m3-on-surface-variant: #534341;
+  --m3-outline: #857370;
+  --m3-divider: #DECAC7;
+  --m3-primary: #B83220;
+  --m3-on-primary: #FFFFFF;
+  --m3-active-pill: #FFDAD4;
+  --m3-active-pill-text: #3E0500;
+  --m3-secondary-container: #F6DDD8;
+  --m3-on-secondary-container: #2C1512;
+  --m3-fab-bg: #FFDAD4;
+  --m3-fab-fg: #3E0500;
+}
+
+.dark[data-m3-seed="crimson"] {
+  --m3-shell: #1F1918;
+  --m3-sheet: #171211;
+  --m3-tonal-low: #211B1A;
+  --m3-tonal: #261F1E;
+  --m3-tonal-hover: #302826;
+  --m3-search: #261F1E;
+  --m3-on-surface: #F1DFDC;
+  --m3-on-surface-variant: #C9B4B0;
+  --m3-outline: #9A8581;
+  --m3-divider: #443735;
+  --m3-primary: #FFB4A8;
+  --m3-on-primary: #630F04;
+  --m3-active-pill: #8F2011;
+  --m3-active-pill-text: #FFDAD4;
+  --m3-secondary-container: #492E2A;
+  --m3-on-secondary-container: #FBDAD5;
+  --m3-fab-bg: #8F2011;
+  --m3-fab-fg: #FFDAD4;
+}
+
+/* 3. Android Sage */
+:root[data-m3-seed="sage"] {
+  --m3-shell: #F7FAF6;
+  --m3-sheet: #FFFFFF;
+  --m3-tonal-low: #EFF4EE;
+  --m3-tonal: #E7EFE6;
+  --m3-tonal-hover: #DFE8DE;
+  --m3-search: #E7EFE6;
+  --m3-on-surface: #181D18;
+  --m3-on-surface-variant: #424C42;
+  --m3-outline: #717C70;
+  --m3-divider: #C9D5C8;
+  --m3-primary: #2B6B46;
+  --m3-on-primary: #FFFFFF;
+  --m3-active-pill: #B9F0CA;
+  --m3-active-pill-text: #002110;
+  --m3-secondary-container: #D5E8D8;
+  --m3-on-secondary-container: #112015;
+  --m3-fab-bg: #B9F0CA;
+  --m3-fab-fg: #002110;
+}
+
+.dark[data-m3-seed="sage"] {
+  --m3-shell: #171D18;
+  --m3-sheet: #101511;
+  --m3-tonal-low: #19201A;
+  --m3-tonal: #1D241E;
+  --m3-tonal-hover: #262E27;
+  --m3-search: #1D241E;
+  --m3-on-surface: #E1E8E0;
+  --m3-on-surface-variant: #A8B7A8;
+  --m3-outline: #788878;
+  --m3-divider: #313C32;
+  --m3-primary: #93D8AA;
+  --m3-on-primary: #00391D;
+  --m3-active-pill: #0F5230;
+  --m3-active-pill-text: #B9F0CA;
+  --m3-secondary-container: #2B3E30;
+  --m3-on-secondary-container: #D1E9D5;
+  --m3-fab-bg: #0F5230;
+  --m3-fab-fg: #B9F0CA;
+}
+
+/* 4. Cinema Ochre */
+:root[data-m3-seed="ochre"] {
+  --m3-shell: #FCF9F3;
+  --m3-sheet: #FFFFFF;
+  --m3-tonal-low: #F5F0E6;
+  --m3-tonal: #EFE9DC;
+  --m3-tonal-hover: #E8E0D1;
+  --m3-search: #EFE9DC;
+  --m3-on-surface: #1F1B14;
+  --m3-on-surface-variant: #4F4738;
+  --m3-outline: #807664;
+  --m3-divider: #D8CEBC;
+  --m3-primary: #8C5A00;
+  --m3-on-primary: #FFFFFF;
+  --m3-active-pill: #FFDEA8;
+  --m3-active-pill-text: #2D1A00;
+  --m3-secondary-container: #F2E2C6;
+  --m3-on-secondary-container: #271C0B;
+  --m3-fab-bg: #FFDEA8;
+  --m3-fab-fg: #2D1A00;
+}
+
+.dark[data-m3-seed="ochre"] {
+  --m3-shell: #1E1A14;
+  --m3-sheet: #16130E;
+  --m3-tonal-low: #201C16;
+  --m3-tonal: #252019;
+  --m3-tonal-hover: #2F2921;
+  --m3-search: #252019;
+  --m3-on-surface: #ECE4D8;
+  --m3-on-surface-variant: #C2B7A4;
+  --m3-outline: #8F8574;
+  --m3-divider: #40382C;
+  --m3-primary: #F5BF65;
+  --m3-on-primary: #492C00;
+  --m3-active-pill: #694100;
+  --m3-active-pill-text: #FFDEA8;
+  --m3-secondary-container: #453924;
+  --m3-on-secondary-container: #F2E1C5;
+  --m3-fab-bg: #694100;
+  --m3-fab-fg: #FFDEA8;
+}
+
+/* 5. Material Indigo */
+:root[data-m3-seed="indigo"] {
+  --m3-shell: #FAF8FD;
+  --m3-sheet: #FFFFFF;
+  --m3-tonal-low: #F3F0FA;
+  --m3-tonal: #ECE8F6;
+  --m3-tonal-hover: #E4DFF0;
+  --m3-search: #ECE8F6;
+  --m3-on-surface: #1B1A22;
+  --m3-on-surface-variant: #484655;
+  --m3-outline: #797587;
+  --m3-divider: #D5CFE2;
+  --m3-primary: #5147B8;
+  --m3-on-primary: #FFFFFF;
+  --m3-active-pill: #E3DFFF;
+  --m3-active-pill-text: #120066;
+  --m3-secondary-container: #E1DDF4;
+  --m3-on-secondary-container: #1B1830;
+  --m3-fab-bg: #E3DFFF;
+  --m3-fab-fg: #120066;
+}
+
+.dark[data-m3-seed="indigo"] {
+  --m3-shell: #1A1922;
+  --m3-sheet: #131219;
+  --m3-tonal-low: #1D1C26;
+  --m3-tonal: #21202B;
+  --m3-tonal-hover: #2A2836;
+  --m3-search: #21202B;
+  --m3-on-surface: #E7E4F1;
+  --m3-on-surface-variant: #B4AFC4;
+  --m3-outline: #827D93;
+  --m3-divider: #373446;
+  --m3-primary: #C4BFFF;
+  --m3-on-primary: #221484;
+  --m3-active-pill: #392F9D;
+  --m3-active-pill-text: #E3DFFF;
+  --m3-secondary-container: #34304B;
+  --m3-on-secondary-container: #E1DDF5;
+  --m3-fab-bg: #392F9D;
+  --m3-fab-fg: #E3DFFF;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-ui);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    line-height: 1.55;
+    letter-spacing: 0.01em;
+    overscroll-behavior-y: none;
+    transition:
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.font-brand {
+  font-family: var(--font-brand);
+  font-weight: 300;
+}
+
+h1,
+h2,
+h3,
+.font-headline,
+.font-editorial {
+  font-family: var(--font-headline);
+  font-weight: 700;
+}
+
+.font-headline,
+.font-editorial {
+  line-height: 1.3;
+  text-wrap: balance;
+  letter-spacing: -0.015em;
+}
+
+.m3-fab {
+  background-color: var(--m3-fab-bg);
+  color: var(--m3-fab-fg);
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.16),
+    0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.m3-fab:hover {
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.22),
+    0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.m3-fab:active {
+  transform: scale(0.96);
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(115, 123, 138, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(115, 123, 138, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

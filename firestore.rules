@@ -1,0 +1,362 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptionalId(id) {
+      return id is string && id.size() <= 128 && id.matches('^$|^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isRequiredStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidTags(tags) {
+      return tags is list
+        && tags.size() <= 15
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 40));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'description',
+          'archived',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'description',
+          'archived',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isRequiredStr(data.name, 1, 120)
+        && isOptionalStr(data.description, 400)
+        && data.archived is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClip(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'projectId',
+          'filename',
+          'title',
+          'shootDate',
+          'shootTime',
+          'scene',
+          'take',
+          'roll',
+          'duration',
+          'timecode',
+          'camera',
+          'lens',
+          'resolution',
+          'fps',
+          'codec',
+          'iso',
+          'shutter',
+          'aperture',
+          'audio',
+          'location',
+          'storagePath',
+          'fileSizeMb',
+          'rating',
+          'favorite',
+          'tags',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'projectId',
+          'filename',
+          'title',
+          'shootDate',
+          'shootTime',
+          'scene',
+          'take',
+          'roll',
+          'duration',
+          'timecode',
+          'camera',
+          'lens',
+          'resolution',
+          'fps',
+          'codec',
+          'iso',
+          'shutter',
+          'aperture',
+          'audio',
+          'location',
+          'storagePath',
+          'fileSizeMb',
+          'rating',
+          'favorite',
+          'tags',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isOptionalId(data.projectId)
+        && isRequiredStr(data.filename, 1, 180)
+        && isRequiredStr(data.title, 1, 180)
+        && data.shootDate is string
+        && data.shootDate.size() == 10
+        && data.shootDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.shootTime is string
+        && data.shootTime.size() <= 16
+        && data.shootTime.matches('^$|^\\d{2}:\\d{2}(:\\d{2})?$')
+        && isOptionalStr(data.scene, 60)
+        && isOptionalStr(data.take, 30)
+        && isOptionalStr(data.roll, 40)
+        && isOptionalStr(data.duration, 20)
+        && isOptionalStr(data.timecode, 20)
+        && isOptionalStr(data.camera, 80)
+        && isOptionalStr(data.lens, 80)
+        && isOptionalStr(data.resolution, 40)
+        && isOptionalStr(data.fps, 20)
+        && isOptionalStr(data.codec, 80)
+        && isOptionalStr(data.iso, 30)
+        && isOptionalStr(data.shutter, 30)
+        && isOptionalStr(data.aperture, 30)
+        && isOptionalStr(data.audio, 80)
+        && isOptionalStr(data.location, 140)
+        && isOptionalStr(data.storagePath, 260)
+        && data.fileSizeMb is number
+        && data.fileSizeMb >= 0
+        && data.fileSizeMb <= 10000000
+        && data.rating is string
+        && data.rating.size() <= 20
+        && data.rating in ['select', 'usable', 'broll', 'archive', 'reject']
+        && data.favorite is bool
+        && isValidTags(data.tags)
+        && isOptionalStr(data.notes, 4000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'defaultCamera',
+          'defaultLens',
+          'defaultResolution',
+          'defaultFps',
+          'defaultCodec',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'defaultCamera',
+          'defaultLens',
+          'defaultResolution',
+          'defaultFps',
+          'defaultCodec',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isOptionalStr(data.defaultCamera, 80)
+        && isOptionalStr(data.defaultLens, 80)
+        && isOptionalStr(data.defaultResolution, 40)
+        && isOptionalStr(data.defaultFps, 20)
+        && isOptionalStr(data.defaultCodec, 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function ownsReferencedProject(projectId) {
+      return projectId == ''
+        || (exists(/databases/$(database)/documents/projects/$(projectId))
+            && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /projects/{projectId} {
+      allow get: if isSignedIn()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['archived', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'archived', 'updatedAt'])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /clips/{clipId} {
+      allow get: if isSignedIn()
+        && isValidId(clipId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(clipId)
+        && isValidClip(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsReferencedProject(incoming().projectId);
+
+      allow update: if isVerified()
+        && isValidId(clipId)
+        && isValidClip(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().projectId == ''
+          || incoming().projectId == existing().projectId
+          || ownsReferencedProject(incoming().projectId)
+        )
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectId',
+            'filename',
+            'title',
+            'shootDate',
+            'shootTime',
+            'scene',
+            'take',
+            'roll',
+            'duration',
+            'timecode',
+            'camera',
+            'lens',
+            'resolution',
+            'fps',
+            'codec',
+            'iso',
+            'shutter',
+            'aperture',
+            'audio',
+            'location',
+            'storagePath',
+            'fileSizeMb',
+            'rating',
+            'favorite',
+            'tags',
+            'notes',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(clipId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences';
+
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences'
+        && isValidPreferences(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences'
+        && isValidPreferences(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'defaultCamera',
+          'defaultLens',
+          'defaultResolution',
+          'defaultFps',
+          'defaultCodec',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences';
+    }
+  }
+}

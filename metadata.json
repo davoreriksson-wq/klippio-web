@@ -1,0 +1,6 @@
+{
+  "name": "Klippio",
+  "description": "A clean film clip logger to organize footage by project, date, tags, and technical metadata with cross-device sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

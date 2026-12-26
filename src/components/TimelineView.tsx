@@ -80,15 +80,24 @@ export function TimelineView({
         </p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-6 pb-20">
         {days.map((day) => (
-          <section key={day.date} className="bg-m3-shell rounded-3xl p-5 sm:p-6">
+          <section
+            key={day.date}
+            className="bg-m3-surface-container rounded-3xl p-5 sm:p-6"
+          >
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-4">
               <div>
-                <h2 className="font-editorial text-xl font-medium text-m3-on-surface">
-                  {formatSwedishDateFull(day.date)}
-                </h2>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-m3-on-surface-variant mt-1">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-2.5 h-2.5 rounded-full bg-m3-tertiary shrink-0"
+                  />
+                  <h2 className="font-editorial text-xl text-m3-on-surface">
+                    {formatSwedishDateFull(day.date)}
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-m3-on-surface-variant mt-1.5 pl-5">
                   <span className="font-mono tabular-nums">
                     {day.clips.length} {day.clips.length === 1 ? 'clip' : 'clips'}
                   </span>
@@ -103,7 +112,7 @@ export function TimelineView({
                   {day.selectCount > 0 && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">
+                      <span className="font-mono tabular-nums text-m3-tertiary font-medium">
                         {day.selectCount} {day.selectCount === 1 ? 'select' : 'selects'}
                       </span>
                     </>
@@ -126,10 +135,10 @@ export function TimelineView({
               <button
                 type="button"
                 onClick={() => onFilterByDate(day.date)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-m3-primary hover:bg-m3-surface-container transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-m3-tertiary-container text-m3-on-tertiary-container hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Open day</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
             </div>
 
@@ -142,11 +151,13 @@ export function TimelineView({
                     type="button"
                     onClick={() => onSelectClip(clip)}
                     className={`w-full py-3 px-3.5 rounded-2xl flex items-center justify-between gap-4 text-left transition-colors cursor-pointer ${
-                      isSelected ? 'bg-m3-primary-container/60' : 'hover:bg-m3-sheet'
+                      isSelected
+                        ? 'bg-m3-primary-container/70 text-m3-on-primary-container'
+                        : 'hover:bg-m3-surface-container-high'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-xs tabular-nums text-m3-on-surface-variant w-11 shrink-0">
+                      <span className="font-mono text-xs tabular-nums text-m3-secondary w-11 shrink-0">
                         {clip.shootTime || '—:—'}
                       </span>
                       <div className="min-w-0">
@@ -155,7 +166,10 @@ export function TimelineView({
                             {clip.title}
                           </span>
                           {clip.favorite && (
-                            <Star className="w-3.5 h-3.5 text-[#D97706] fill-current shrink-0" />
+                            <Star
+                              className="w-3.5 h-3.5 text-m3-tertiary fill-current shrink-0"
+                              strokeWidth={2}
+                            />
                           )}
                         </div>
                         <p className="text-xs text-m3-on-surface-variant truncate mt-0.5">

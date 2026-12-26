@@ -301,7 +301,9 @@ export function SettingsModal({
                         {isActive && (
                           <Check
                             className={`w-4 h-4 ${
-                              resolvedTheme === 'dark' ? 'text-[#111318]' : 'text-white'
+                              resolvedTheme === 'dark'
+                                ? 'text-m3-surface-container-lowest'
+                                : 'text-white'
                             }`}
                             strokeWidth={2.5}
                           />
@@ -309,6 +311,26 @@ export function SettingsModal({
                       </button>
                     );
                   })}
+                </div>
+
+                {/* Active Material You Accent Roles Preview */}
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-m3-surface-container">
+                    <span className="w-3 h-3 rounded-full bg-m3-primary shrink-0" />
+                    <span className="text-[10px] text-m3-on-surface-variant truncate">Primary</span>
+                  </div>
+                  <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-m3-surface-container">
+                    <span className="w-3 h-3 rounded-full bg-m3-secondary shrink-0" />
+                    <span className="text-[10px] text-m3-on-surface-variant truncate">
+                      Secondary
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-m3-surface-container">
+                    <span className="w-3 h-3 rounded-full bg-m3-tertiary shrink-0" />
+                    <span className="text-[10px] text-m3-on-surface-variant truncate">
+                      Tertiary
+                    </span>
+                  </div>
                 </div>
               </div>
 

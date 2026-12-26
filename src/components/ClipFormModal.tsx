@@ -421,7 +421,7 @@ export function ClipFormModal({
                   onClick={() => updateField('favorite', !form.favorite)}
                   className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
                     form.favorite
-                      ? 'bg-[#FEF3C7] dark:bg-[#D97706]/25 text-[#92400E] dark:text-[#FBBF24]'
+                      ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
                       : 'bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface'
                   }`}
                 >

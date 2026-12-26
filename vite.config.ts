@@ -26,8 +26,8 @@ export default defineConfig(() => {
           short_name: 'Klippio',
           description:
             'A clean film clip logger to organize footage by project, date, tags, and technical metadata with cross-device sync.',
-          theme_color: '#441F7C',
-          background_color: '#441F7C',
+          theme_color: '#1D1936',
+          background_color: '#1D1936',
           display: 'standalone',
           start_url: '/',
           scope: '/',

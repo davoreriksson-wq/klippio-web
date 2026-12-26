@@ -65,13 +65,13 @@ export function FloatingActionMenu({
                   className={`min-h-[44px] px-4 py-2 rounded-2xl shadow-lg inline-flex items-center gap-3 text-xs font-bold transition-transform active:scale-95 whitespace-nowrap cursor-pointer ${
                     action.primary
                       ? 'bg-m3-primary text-m3-on-primary'
-                      : 'bg-m3-surface-low text-m3-on-surface hover:bg-m3-surface-high'
+                      : 'bg-m3-surface-container-high text-m3-on-surface hover:bg-m3-surface-container-highest'
                   }`}
                 >
                   <span>{action.label}</span>
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      action.primary ? 'text-m3-on-primary' : 'text-m3-primary'
+                      action.primary ? 'text-m3-on-primary' : 'text-m3-secondary'
                     }`}
                     strokeWidth={2}
                   />

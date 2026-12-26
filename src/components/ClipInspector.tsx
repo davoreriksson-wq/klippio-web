@@ -186,7 +186,7 @@ export function ClipInspector({
             title={clip.favorite ? 'Remove from favorites' : 'Add to favorites'}
             className={`p-2 rounded-full transition-colors cursor-pointer ${
               clip.favorite
-                ? 'text-[#D97706] dark:text-[#FBBF24] hover:bg-m3-surface-container'
+                ? 'text-m3-tertiary hover:bg-m3-surface-container'
                 : 'text-m3-on-surface-variant hover:bg-m3-surface-container'
             }`}
           >

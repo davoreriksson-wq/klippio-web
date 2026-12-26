@@ -1189,7 +1189,7 @@ export default function App() {
                                   } ${
                                     isSelected
                                       ? 'bg-m3-primary-container/55'
-                                      : 'hover:bg-m3-shell'
+                                      : 'hover:bg-m3-surface-container'
                                   }`}
                                 >
                                   <button
@@ -1200,8 +1200,8 @@ export default function App() {
                                     }
                                     className={`mt-0.5 p-1 -ml-1 rounded-full transition-colors shrink-0 cursor-pointer ${
                                       clip.favorite
-                                        ? 'text-[#D97706] dark:text-[#FBBF24]'
-                                        : 'text-m3-on-surface-variant/35 group-hover:text-m3-on-surface-variant hover:text-[#D97706]'
+                                        ? 'text-m3-tertiary'
+                                        : 'text-m3-on-surface-variant/35 group-hover:text-m3-on-surface-variant hover:text-m3-tertiary'
                                     }`}
                                   >
                                     <Star
@@ -1218,7 +1218,7 @@ export default function App() {
                                           {clip.title}
                                         </h3>
                                         {clip.rating === 'select' && (
-                                          <span className="text-xs font-medium text-m3-primary shrink-0">
+                                          <span className="text-xs font-medium text-m3-secondary shrink-0">
                                             Select
                                           </span>
                                         )}
@@ -1232,7 +1232,7 @@ export default function App() {
                                       <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-m3-on-surface-variant shrink-0">
                                         {clip.duration && <span>{clip.duration}</span>}
                                         {clip.shootTime && (
-                                          <span className="hidden sm:inline opacity-75">
+                                          <span className="hidden sm:inline text-m3-secondary/85">
                                             {clip.shootTime}
                                           </span>
                                         )}

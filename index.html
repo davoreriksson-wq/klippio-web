@@ -8,10 +8,10 @@
       name="description"
       content="A clean film clip logger to organize footage by project, date, tags, and technical metadata with cross-device sync."
     />
-    <meta name="theme-color" content="#F8F9FD" />
+    <meta name="theme-color" content="#1D1936" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Klippio" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png?v=3" />
@@ -36,17 +36,21 @@
     <script>
       (function () {
         try {
-          var pref =
-            localStorage.getItem('klippio_theme_pref') ||
-            localStorage.getItem('klippio_theme') ||
-            'system';
+          var pref = localStorage.getItem('klippio_theme_pref_v2') || 'dark';
           var prefersDark =
             window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var isDark = pref === 'dark' || (pref === 'system' && prefersDark);
           document.documentElement.classList.toggle('dark', isDark);
-          var seed = localStorage.getItem('klippio_m3_seed') || 'pixel-blue';
+          var seed = localStorage.getItem('klippio_m3_seed_v2') || 'klippio-violet';
           document.documentElement.setAttribute('data-m3-seed', seed);
-        } catch (e) {}
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) {
+            themeMeta.setAttribute('content', isDark ? '#1D1936' : '#F5F4FD');
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-m3-seed', 'klippio-violet');
+        }
       })();
     </script>
   </head>

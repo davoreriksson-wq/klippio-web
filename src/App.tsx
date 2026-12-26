@@ -77,6 +77,8 @@ import { TimelineView } from './components/TimelineView';
 import { ProjectModal } from './components/ProjectModal';
 import { SettingsModal } from './components/SettingsModal';
 import { FloatingActionMenu, type FabAction } from './components/FloatingActionMenu';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 type ActiveTab = 'clips' | 'timeline' | 'projects' | 'favorites';
 type SortMode = 'newest' | 'oldest' | 'filename';
@@ -107,6 +109,13 @@ export default function App() {
     const root = document.documentElement;
     root.classList.toggle('dark', resolvedTheme === 'dark');
     root.setAttribute('data-m3-seed', m3Seed);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      const shellColor = getComputedStyle(root).getPropertyValue('--m3-shell').trim();
+      if (shellColor) {
+        themeMeta.setAttribute('content', shellColor);
+      }
+    }
     try {
       window.localStorage.setItem(THEME_PREF_KEY, themePref);
       window.localStorage.setItem(M3_SEED_KEY, m3Seed);
@@ -731,8 +740,9 @@ export default function App() {
           })}
         </nav>
 
-        {/* Zone 3: Scriptio-style Settings Action */}
-        <div className="shrink-0">
+        {/* Zone 3: PWA Install + Scriptio-style Settings Action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton />
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
@@ -1354,6 +1364,9 @@ export default function App() {
         onClose={() => setFabOpen(false)}
         actions={fabActions}
       />
+
+      {/* Offline Connectivity Indicator */}
+      <OfflineIndicator />
 
       {/* Create / Duplicate Clip Modal */}
       <ClipFormModal

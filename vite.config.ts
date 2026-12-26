@@ -14,6 +14,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: [
           'favicon.ico',
+          'favicon-32x32.png',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
@@ -25,8 +26,8 @@ export default defineConfig(() => {
           short_name: 'Klippio',
           description:
             'A clean film clip logger to organize footage by project, date, tags, and technical metadata with cross-device sync.',
-          theme_color: '#F8F9FD',
-          background_color: '#F8F9FD',
+          theme_color: '#1C1936',
+          background_color: '#1C1936',
           display: 'standalone',
           start_url: '/',
           scope: '/',

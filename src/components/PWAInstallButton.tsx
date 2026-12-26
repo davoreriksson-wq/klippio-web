@@ -56,9 +56,16 @@ export function PWAInstallButton() {
           >
             <div className="w-full max-w-sm rounded-[28px] bg-m3-sheet p-6 shadow-2xl">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="ios-install-title" className="font-headline text-lg text-m3-on-surface">
-                  Install Klippio
-                </h2>
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/pwa-192x192.png?v=2"
+                    alt=""
+                    className="w-11 h-11 rounded-2xl object-cover shrink-0 shadow-xs"
+                  />
+                  <h2 id="ios-install-title" className="font-headline text-lg text-m3-on-surface">
+                    Install Klippio
+                  </h2>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}

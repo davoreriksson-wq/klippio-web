@@ -247,6 +247,15 @@ export function saveFilmLogs(logs: FilmLog[]): void {
   }
 }
 
+export function clearLocalKlippioData(): void {
+  try {
+    window.localStorage.removeItem(PROJECTS_KEY);
+    window.localStorage.removeItem(LOGS_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function createNewProject(name: string, description = ''): KlippioProject {
   const now = new Date().toISOString();
   return {

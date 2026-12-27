@@ -1,8 +1,141 @@
 {
   "entities": {
+    "KlippioProject": {
+      "title": "KlippioProject",
+      "description": "A film project folder storing project metadata, crew roles, and general technical settings synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated user who owns this project."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Project title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Optional project description."
+        },
+        "roles": {
+          "type": "array",
+          "description": "Bounded list of up to 25 crew role entries ({ id, role, name })."
+        },
+        "generalTech": {
+          "type": "object",
+          "description": "General project-wide technical setup ({ camera, lens, pictureProfile, projectSettings, audioSetup, notes })."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the project was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the project was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "roles",
+        "generalTech",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KlippioLog": {
+      "title": "KlippioLog",
+      "description": "A film clip log belonging to a KlippioProject with rating, notes, and MediaInfo or manual technical metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated user who owns this film log."
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the parent KlippioProject owned by the same user."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Descriptive clip title."
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 260,
+          "description": "Original video filename."
+        },
+        "rating": {
+          "type": "string",
+          "enum": ["usable", "maybe", "not_usable", "unrated"],
+          "description": "Clip usability rating."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the film log is marked as favorite."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8000,
+          "description": "Detailed personal notes for the clip."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["mediainfo", "manual"],
+          "description": "Whether the log was imported from MediaInfo JSON or created manually."
+        },
+        "tech": {
+          "type": "object",
+          "description": "Structured General, Video, and Audio technical metadata fields (each string max 120 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the film log was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the film log was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "title",
+        "filename",
+        "rating",
+        "favorite",
+        "notes",
+        "source",
+        "tech",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "FilmProject": {
       "title": "FilmProject",
-      "description": "A film production, shoot, or reel used to group logged film clips.",
+      "description": "Legacy film production collection preserved for backward compatibility.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -43,7 +176,7 @@
     },
     "FilmClip": {
       "title": "FilmClip",
-      "description": "A logged film clip with date organization, technical camera metadata, tags, and director notes.",
+      "description": "Legacy logged film clip collection preserved for backward compatibility.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -86,135 +219,32 @@
           "pattern": "^$|^\\d{2}:\\d{2}(:\\d{2})?$",
           "description": "Optional time of filming (HH:MM or HH:MM:SS)."
         },
-        "scene": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 60,
-          "description": "Scene identifier."
-        },
-        "take": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30,
-          "description": "Take identifier."
-        },
-        "roll": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 40,
-          "description": "Camera card or roll identifier."
-        },
-        "duration": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 20,
-          "description": "Clip duration formatted as HH:MM:SS or MM:SS."
-        },
-        "timecode": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 20,
-          "description": "Starting timecode (e.g. 01:14:22:08)."
-        },
-        "camera": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80,
-          "description": "Camera body model."
-        },
-        "lens": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80,
-          "description": "Lens model or focal length."
-        },
-        "resolution": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 40,
-          "description": "Video resolution (e.g. 4K UHD, 6K, 1080p)."
-        },
-        "fps": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 20,
-          "description": "Frame rate (e.g. 24 fps, 50 fps)."
-        },
-        "codec": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80,
-          "description": "Codec and color profile (e.g. ProRes 422 HQ, S-Log3)."
-        },
-        "iso": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30,
-          "description": "ISO sensitivity."
-        },
-        "shutter": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30,
-          "description": "Shutter speed or shutter angle."
-        },
-        "aperture": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30,
-          "description": "Aperture / T-stop."
-        },
-        "audio": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80,
-          "description": "Audio recording setup or track note."
-        },
-        "location": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 140,
-          "description": "Filming location."
-        },
-        "storagePath": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 260,
-          "description": "Drive, folder, or archive location for the source file."
-        },
-        "fileSizeMb": {
-          "type": "number",
-          "description": "File size in megabytes (0 if unspecified)."
-        },
+        "scene": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "take": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "roll": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "duration": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "timecode": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "camera": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "lens": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "resolution": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "fps": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "codec": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "iso": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "shutter": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "aperture": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "audio": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "storagePath": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "fileSizeMb": { "type": "number" },
         "rating": {
           "type": "string",
-          "enum": ["select", "usable", "broll", "archive", "reject"],
-          "description": "Editorial take rating."
+          "enum": ["select", "usable", "broll", "archive", "reject"]
         },
-        "favorite": {
-          "type": "boolean",
-          "description": "Whether the clip is starred as a favorite."
-        },
-        "tags": {
-          "type": "array",
-          "description": "Bounded list of up to 15 searchable tags."
-        },
-        "notes": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 4000,
-          "description": "Director, camera, and editing notes."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the clip log was created."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the clip log was last modified."
-        }
+        "favorite": { "type": "boolean" },
+        "tags": { "type": "array" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "ownerId",
@@ -250,56 +280,22 @@
     },
     "UserPreferences": {
       "title": "UserPreferences",
-      "description": "Per-user default camera metadata settings synced across devices (no PII).",
+      "description": "Legacy per-user default camera metadata settings.",
       "type": "object",
       "properties": {
         "ownerId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID of the user owning these preferences."
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "defaultCamera": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80,
-          "description": "Default camera prefilled when logging new clips."
-        },
-        "defaultLens": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80,
-          "description": "Default lens prefilled when logging new clips."
-        },
-        "defaultResolution": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 40,
-          "description": "Default video resolution."
-        },
-        "defaultFps": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 20,
-          "description": "Default frame rate."
-        },
-        "defaultCodec": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80,
-          "description": "Default codec / color profile."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when preferences were initialized."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when preferences were last updated."
-        }
+        "defaultCamera": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "defaultLens": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "defaultResolution": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "defaultFps": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "defaultCodec": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "ownerId",
@@ -314,17 +310,25 @@
     }
   },
   "firestore": {
+    "/klippio_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/KlippioProject" },
+      "description": "User-owned Klippio projects with crew roles and general technical settings."
+    },
+    "/klippio_logs/{logId}": {
+      "schema": { "$ref": "#/entities/KlippioLog" },
+      "description": "User-owned film logs imported from MediaInfo JSON or created manually."
+    },
     "/projects/{projectId}": {
       "schema": { "$ref": "#/entities/FilmProject" },
-      "description": "User-owned film projects and production reels."
+      "description": "Legacy user-owned film projects."
     },
     "/clips/{clipId}": {
       "schema": { "$ref": "#/entities/FilmClip" },
-      "description": "User-owned logged film clips with date, tags, and technical metadata."
+      "description": "Legacy user-owned logged film clips."
     },
     "/users/{userId}/settings/preferences": {
       "schema": { "$ref": "#/entities/UserPreferences" },
-      "description": "User-owned camera metadata defaults synced across devices."
+      "description": "Legacy user-owned camera metadata defaults."
     }
   }
 }

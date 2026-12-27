@@ -1,29 +1,23 @@
-# Klippio — Firestore Security Specification (Phase 0 TDD)
+# Klippio Security Specification (Phase 0: Payload-First Security TDD)
 
 ## 1. Data Invariants
+1. **Strict Ownership**: Every document in `/klippio_projects/{projectId}` and `/klippio_logs/{logId}` (plus legacy `/projects/{projectId}`, `/clips/{clipId}`, and `/users/{userId}/settings/preferences`) has an immutable `ownerId` strictly equal to `request.auth.uid`.
+2. **Relational Integrity**: Every `/klippio_logs/{logId}` must reference a valid `projectId` whose parent document exists in `/klippio_projects/{projectId}` and has `ownerId == request.auth.uid`. `projectId` is immutable after creation.
+3. **Verified Writes Only**: All create, update, and delete operations require `request.auth != null && request.auth.token.email_verified == true`.
+4. **Temporal Integrity**: `createdAt` and `updatedAt` must equal `request.time` on create; `createdAt` is immutable and `updatedAt == request.time` on update.
+5. **Bounded Types & Strict Keys**: Every map (`generalTech`, `tech`, `roles[0]`) and root document enforces `hasAll(...)` and `hasOnly(...)`. Every string has an explicit `.size()` upper bound. `roles` is strictly bounded to `<= 25` entries.
+6. **Zero Client Query Trust**: Every `allow list` rule enforces `resource.data.ownerId == request.auth.uid`.
 
-1. **Strict Ownership Isolation**: Every `FilmProject` (`/projects/{projectId}`), `FilmClip` (`/clips/{clipId}`), and `UserPreferences` (`/users/{userId}/settings/preferences`) belongs exclusively to a single authenticated user (`ownerId == request.auth.uid`). No cross-user reads, queries, updates, or deletes are permitted.
-2. **Verified Identity on Writes**: All create, update, and delete operations require `request.auth != null && request.auth.token.email_verified == true`.
-3. **Referential Integrity**: A `FilmClip` with a non-empty `projectId` MUST reference an existing `/projects/{projectId}` document whose `ownerId == request.auth.uid`.
-4. **Immutable Provenance**: `ownerId` and `createdAt` can NEVER be altered after document creation.
-5. **Server-Authoritative Temporal Integrity**: `createdAt` must equal `request.time` on creation; `updatedAt` must equal `request.time` on creation and every update.
-6. **Zero Shadow Fields & Bounded Volumes**: Every document enforces exact key allowlists (`hasAll` + `hasOnly` on create; `affectedKeys().hasOnly(...)` on update), strict string `.size()` ceilings, bounded tag lists (`<= 15` items, element `<= 40` chars), and alphanumeric document ID regex validation (`^[a-zA-Z0-9_\-]+$`, `<= 128` chars).
-7. **Zero PII Storage**: User preferences under `/users/{userId}/settings/preferences` store only camera defaults (`defaultCamera`, `defaultLens`, `defaultResolution`, `defaultFps`, `defaultCodec`) and no email/phone/address PII.
-8. **Secure List Queries**: `allow list` on `/clips` and `/projects` explicitly evaluates `resource.data.ownerId == request.auth.uid`, rejecting unscoped queries server-side.
-
----
-
-## 2. The "Dirty Dozen" Adversarial Payloads (All MUST Yield `PERMISSION_DENIED`)
-
-1. **Identity Spoofing on Clip Create**: Authenticated as `userA`, attempt to create `/clips/clip_1` with `ownerId: "userB"`.
-2. **Shadow / Ghost Field Injection**: Attempt to create `/clips/clip_2` with all valid fields plus an extra `"isAdmin": true` or `"verified": true`.
-3. **Unverified Email Spoofing**: Authenticated with `email_verified: false`, attempt to create `/projects/proj_1`.
-4. **Path ID Poisoning**: Attempt to create `/clips/../../admin$poison` or a 200-character document ID.
-5. **Orphaned / Cross-Tenant Project Reference**: Authenticated as `userA`, attempt to create `/clips/clip_3` with `projectId: "proj_owned_by_userB"`.
-6. **Client Timestamp Forgery**: Attempt to create `/clips/clip_4` with a backdated client timestamp (`createdAt: "2020-01-01T00:00:00Z"` instead of `request.time`).
-7. **Immutable Field Tampering**: On update to `/clips/clip_valid`, attempt to modify `ownerId` or `createdAt`.
-8. **Unbounded Tag Array (Denial of Wallet)**: Attempt to create `/clips/clip_5` with 16 tags (exceeds max 15) or a tag of 100 characters (exceeds max 40).
-9. **Value Poisoning on Update**: Attempt to update `rating` to `"invalid_enum"` or `fileSizeMb` to `-50` or `"not_a_number"`.
-10. **Oversized Notes Payload**: Attempt to update `notes` with a 5000-character string (exceeds max 4000).
-11. **Unscoped Collection Scraping (`list`)**: Authenticated as `userA`, execute `getDocs(collection(db, 'clips'))` without `where('ownerId', '==', 'userA')`.
-12. **Cross-User Preferences Access**: Authenticated as `userA`, attempt `get` or `write` on `/users/userB/settings/preferences` or `/users/userA/settings/arbitraryDoc`.
+## 2. The "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
+1. **Identity Spoofing on Create**: Creating `/klippio_projects/proj_1` with `ownerId: "victim_uid"` while signed in as `"attacker_uid"`.
+2. **Shadow Field Injection**: Creating `/klippio_projects/proj_2` with valid fields plus ghost key `isAdmin: true`.
+3. **Orphaned Log Creation**: Creating `/klippio_logs/log_1` referencing a nonexistent or other user's `projectId`.
+4. **Unverified Email Write**: Creating `/klippio_projects/proj_3` with `email_verified: false`.
+5. **Path ID Poisoning**: Creating `/klippio_projects/` with a 200-char or invalid-character document ID (`"../bad$id"`).
+6. **Unbounded Roles Array**: Creating `/klippio_projects/proj_4` with 26 items in `roles`.
+7. **Shadow Key Inside Nested Tech Map**: Creating `/klippio_logs/log_2` with an unknown key `tech.secretKey = "x"`.
+8. **Value Poisoning on Update**: Updating `/klippio_logs/log_1` with `rating: "invalid_status"` or `notes` > 8000 chars.
+9. **Immutable Field Tampering**: Updating `/klippio_logs/log_1` to change `ownerId`, `projectId`, or `createdAt`.
+10. **Client-Forged Timestamp**: Creating `/klippio_projects/proj_5` with client-supplied `createdAt` != `request.time`.
+11. **Cross-User Read / Scrape**: Listing `/klippio_logs` without `where('ownerId', '==', auth.uid)` or getting another user's `/klippio_projects/{id}`.
+12. **Cross-User Delete**: Deleting another user's `/klippio_projects/{id}` or `/klippio_logs/{id}`.

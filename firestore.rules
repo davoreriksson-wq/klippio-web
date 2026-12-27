@@ -53,7 +53,189 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // Klippio v2 Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidRoleEntry(roleItem) {
+      return roleItem is map
+        && roleItem.keys().hasAll(['id', 'role', 'name'])
+        && roleItem.keys().hasOnly(['id', 'role', 'name'])
+        && isValidId(roleItem.id)
+        && isOptionalStr(roleItem.role, 80)
+        && isOptionalStr(roleItem.name, 100);
+    }
+
+    function isValidRolesList(roles) {
+      return roles is list
+        && roles.size() <= 25
+        && (roles.size() == 0 || isValidRoleEntry(roles[0]));
+    }
+
+    function isValidGeneralTech(tech) {
+      return tech is map
+        && tech.keys().hasAll([
+          'camera',
+          'lens',
+          'pictureProfile',
+          'projectSettings',
+          'audioSetup',
+          'notes'
+        ])
+        && tech.keys().hasOnly([
+          'camera',
+          'lens',
+          'pictureProfile',
+          'projectSettings',
+          'audioSetup',
+          'notes'
+        ])
+        && isOptionalStr(tech.camera, 120)
+        && isOptionalStr(tech.lens, 120)
+        && isOptionalStr(tech.pictureProfile, 120)
+        && isOptionalStr(tech.projectSettings, 160)
+        && isOptionalStr(tech.audioSetup, 160)
+        && isOptionalStr(tech.notes, 2000);
+    }
+
+    function isValidKlippioProject(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'description',
+          'roles',
+          'generalTech',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'description',
+          'roles',
+          'generalTech',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isRequiredStr(data.name, 1, 120)
+        && isOptionalStr(data.description, 1000)
+        && isValidRolesList(data.roles)
+        && isValidGeneralTech(data.generalTech)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFilmLogTech(tech) {
+      return tech is map
+        && tech.keys().hasAll([
+          'format',
+          'duration',
+          'fileSize',
+          'overallBitrate',
+          'recordedDate',
+          'resolution',
+          'fps',
+          'videoCodec',
+          'videoBitrate',
+          'colorProfile',
+          'bitDepth',
+          'aspectRatio',
+          'audioCodec',
+          'audioChannels',
+          'sampleRate',
+          'audioBitrate',
+          'audioBitDepth'
+        ])
+        && tech.keys().hasOnly([
+          'format',
+          'duration',
+          'fileSize',
+          'overallBitrate',
+          'recordedDate',
+          'resolution',
+          'fps',
+          'videoCodec',
+          'videoBitrate',
+          'colorProfile',
+          'bitDepth',
+          'aspectRatio',
+          'audioCodec',
+          'audioChannels',
+          'sampleRate',
+          'audioBitrate',
+          'audioBitDepth'
+        ])
+        && isOptionalStr(tech.format, 120)
+        && isOptionalStr(tech.duration, 120)
+        && isOptionalStr(tech.fileSize, 120)
+        && isOptionalStr(tech.overallBitrate, 120)
+        && isOptionalStr(tech.recordedDate, 120)
+        && isOptionalStr(tech.resolution, 120)
+        && isOptionalStr(tech.fps, 120)
+        && isOptionalStr(tech.videoCodec, 120)
+        && isOptionalStr(tech.videoBitrate, 120)
+        && isOptionalStr(tech.colorProfile, 120)
+        && isOptionalStr(tech.bitDepth, 120)
+        && isOptionalStr(tech.aspectRatio, 120)
+        && isOptionalStr(tech.audioCodec, 120)
+        && isOptionalStr(tech.audioChannels, 120)
+        && isOptionalStr(tech.sampleRate, 120)
+        && isOptionalStr(tech.audioBitrate, 120)
+        && isOptionalStr(tech.audioBitDepth, 120);
+    }
+
+    function isValidKlippioLog(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'projectId',
+          'title',
+          'filename',
+          'rating',
+          'favorite',
+          'notes',
+          'source',
+          'tech',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'projectId',
+          'title',
+          'filename',
+          'rating',
+          'favorite',
+          'notes',
+          'source',
+          'tech',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.projectId)
+        && isOptionalStr(data.title, 200)
+        && isOptionalStr(data.filename, 260)
+        && data.rating is string
+        && data.rating.size() <= 20
+        && data.rating in ['usable', 'maybe', 'not_usable', 'unrated']
+        && data.favorite is bool
+        && isOptionalStr(data.notes, 8000)
+        && data.source is string
+        && data.source.size() <= 20
+        && data.source in ['mediainfo', 'manual']
+        && isValidFilmLogTech(data.tech)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function ownsKlippioProject(projectId) {
+      return exists(/databases/$(database)/documents/klippio_projects/$(projectId))
+        && get(/databases/$(database)/documents/klippio_projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Legacy Entity Validation Blueprints (Preserved for existing collections)
     // -------------------------------------------------------------------------
     function isValidProject(data) {
       return data.keys().hasAll([
@@ -224,7 +406,90 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // Collection Rules
+    // Klippio v2 Collection Rules
+    // -------------------------------------------------------------------------
+    match /klippio_projects/{projectId} {
+      allow get: if isSignedIn()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidKlippioProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && isValidKlippioProject(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'description',
+            'roles',
+            'generalTech',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /klippio_logs/{logId} {
+      allow get: if isSignedIn()
+        && isValidId(logId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidKlippioLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsKlippioProject(incoming().projectId);
+
+      allow update: if isVerified()
+        && isValidId(logId)
+        && isValidKlippioLog(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().projectId == existing().projectId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'filename',
+            'rating',
+            'favorite',
+            'notes',
+            'source',
+            'tech',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(logId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Legacy Collection Rules (Preserved)
     // -------------------------------------------------------------------------
     match /projects/{projectId} {
       allow get: if isSignedIn()

@@ -219,40 +219,53 @@ export function ClipFormModal({
 
   const suggestedTags = existingTags.filter((t) => !form.tags.includes(t)).slice(0, 8);
   const inputClass =
-    'w-full px-3.5 py-2.5 text-sm rounded-2xl bg-m3-surface-container text-m3-on-surface placeholder:text-m3-on-surface-variant/65 focus:outline-none focus:ring-2 focus:ring-m3-primary/35 transition-shadow';
+    'w-full min-w-0 px-3.5 py-2.5 text-sm rounded-2xl bg-m3-surface-container text-m3-on-surface placeholder:text-m3-on-surface-variant/65 focus:outline-none focus:ring-2 focus:ring-m3-primary/35 transition-shadow';
   const labelClass = 'block text-xs font-medium text-m3-on-surface-variant mb-1.5';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-m3-sheet text-m3-on-surface flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="clip-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
-      <div className="w-full max-w-2xl bg-m3-sheet rounded-[28px] shadow-2xl my-auto max-h-[90vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 shrink-0">
-          <h2
-            id="clip-modal-title"
-            className="font-editorial text-xl font-medium text-m3-on-surface"
-          >
-            {mode === 'duplicate' ? 'Log new take from template' : 'Log film clip'}
-          </h2>
+      {/* Material Design 3 Full-Screen Top App Bar */}
+      <header className="h-16 px-4 sm:px-6 bg-m3-shell shrink-0 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-2 rounded-full text-m3-on-surface-variant hover:bg-m3-surface-container transition-colors cursor-pointer"
+            className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:bg-m3-surface-container-high hover:text-m3-on-surface transition-colors shrink-0 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" strokeWidth={2} />
           </button>
+          <h2
+            id="clip-modal-title"
+            className="font-editorial text-lg sm:text-xl text-m3-on-surface truncate"
+          >
+            {mode === 'duplicate' ? 'Log new take' : 'Log film clip'}
+          </h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="overflow-y-auto px-6 pb-6 space-y-6">
+        <button
+          type="submit"
+          form="clip-log-form"
+          disabled={saving}
+          className="min-h-[40px] px-5 py-2 text-xs sm:text-sm font-bold rounded-full bg-m3-primary text-m3-on-primary hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          {saving ? 'Saving...' : 'Save clip'}
+        </button>
+      </header>
+
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <form
+          id="clip-log-form"
+          onSubmit={handleSubmit}
+          className="w-full max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 pb-16"
+        >
           {/* Project Context (Borderless Tonal Block) */}
-          <div className="p-4 rounded-2xl bg-m3-shell space-y-2.5">
+          <div className="p-4 rounded-2xl bg-m3-surface-container space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="clip-project" className="text-xs font-semibold text-m3-on-surface">
                 Project *
@@ -394,38 +407,47 @@ export function ClipFormModal({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
+              <div className="min-w-0 flex-1">
                 <span className={labelClass}>Rating</span>
-                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-m3-surface-container">
-                  {CLIP_RATINGS.map((r: ClipRating) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => updateField('rating', r)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
-                        form.rating === r
-                          ? 'bg-m3-primary-container text-m3-on-primary-container'
-                          : 'text-m3-on-surface-variant hover:text-m3-on-surface'
-                      }`}
-                    >
-                      {RATING_LABELS[r]}
-                    </button>
-                  ))}
+                <div
+                  role="group"
+                  aria-label="Clip rating"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {CLIP_RATINGS.map((r: ClipRating) => {
+                    const isActive = form.rating === r;
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => updateField('rating', r)}
+                        className={`min-h-[38px] px-3.5 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
+                          isActive
+                            ? 'bg-m3-primary-container text-m3-on-primary-container font-bold'
+                            : 'bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-container-high hover:text-m3-on-surface'
+                        }`}
+                      >
+                        {RATING_LABELS[r]}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="pt-4 sm:pt-5">
+              <div className="shrink-0">
                 <button
                   type="button"
+                  aria-pressed={form.favorite}
                   onClick={() => updateField('favorite', !form.favorite)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`min-h-[38px] inline-flex items-center gap-2 px-4 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap cursor-pointer ${
                     form.favorite
-                      ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
-                      : 'bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface'
+                      ? 'bg-m3-tertiary-container text-m3-on-tertiary-container font-bold'
+                      : 'bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-container-high hover:text-m3-on-surface'
                   }`}
                 >
-                  <Star className={`w-3.5 h-3.5 ${form.favorite ? 'fill-current' : ''}`} />
+                  <Star className={`w-3.5 h-3.5 ${form.favorite ? 'fill-current' : ''}`} strokeWidth={2} />
                   <span>{form.favorite ? 'Favorite' : 'Mark favorite'}</span>
                 </button>
               </div>
@@ -761,18 +783,18 @@ export function ClipFormModal({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-3">
+          <div className="flex items-center justify-end gap-2 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 text-sm font-medium rounded-full text-m3-primary hover:bg-m3-surface-container transition-colors whitespace-nowrap cursor-pointer"
+              className="min-h-[42px] px-5 py-2.5 text-sm font-medium rounded-full text-m3-primary hover:bg-m3-surface-container transition-colors whitespace-nowrap cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 text-sm font-medium rounded-full bg-m3-primary text-m3-on-primary hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap cursor-pointer"
+              className="min-h-[42px] px-6 py-2.5 text-sm font-bold rounded-full bg-m3-primary text-m3-on-primary hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save clip'}
             </button>

@@ -12,7 +12,6 @@ import {
   List,
   Plus,
   Printer,
-  Search,
   Star,
   Trash2,
   Upload,
@@ -20,7 +19,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  LOG_RATINGS,
   LOG_RATING_LABELS,
   buildTechSummary,
   createUid,
@@ -32,6 +30,13 @@ import {
 } from '../types/klippio';
 import type { DensityMode } from '../lib/theme';
 import { parseMediaInfoFiles } from '../lib/mediaInfoParser';
+import {
+  createDefaultClipFilter,
+  filterAndSortLogs,
+  type ClipFilterState,
+  type ClipSortKey,
+} from '../lib/logFilterSort';
+import { ClipFilterBar } from './ClipFilterBar';
 
 interface ProjectWorkspaceProps {
   project: KlippioProject;
@@ -45,7 +50,7 @@ interface ProjectWorkspaceProps {
   onCreateManualLog: () => void;
   onOpenLog: (logId: string) => void;
   onToggleFavorite: (logId: string) => void;
-  onOpenPdfExport: () => void;
+  onOpenPdfExport: (filter?: ClipFilterState, sortBy?: ClipSortKey) => void;
 }
 
 function getRatingBadgeClass(rating: LogRating): string {
@@ -83,8 +88,8 @@ export function ProjectWorkspace({
       !project.generalTech.pictureProfile &&
       logs.length === 0,
   );
-  const [searchQuery, setSearchQuery] = useState('');
-  const [ratingFilter, setRatingFilter] = useState<LogRating | 'all'>('all');
+  const [filter, setFilter] = useState<ClipFilterState>(() => createDefaultClipFilter());
+  const [sortBy, setSortBy] = useState<ClipSortKey>('newest');
   const [draggingOver, setDraggingOver] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importNotice, setImportNotice] = useState<{
@@ -175,23 +180,10 @@ export function ProjectWorkspace({
     }
   };
 
-  const filteredLogs = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return logs.filter((log) => {
-      if (ratingFilter !== 'all' && log.rating !== ratingFilter) return false;
-      if (!q) return true;
-      const haystack = [
-        log.title,
-        log.filename,
-        log.notes,
-        LOG_RATING_LABELS[log.rating],
-        ...Object.values(log.tech),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [logs, searchQuery, ratingFilter]);
+  const filteredLogs = useMemo(
+    () => filterAndSortLogs(logs, filter, sortBy),
+    [logs, filter, sortBy],
+  );
 
   const filledRoles = project.roles.filter((r) => r.role.trim() || r.name.trim());
   const collapsedSummaryParts = [
@@ -234,7 +226,7 @@ export function ProjectWorkspace({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={onOpenPdfExport}
+            onClick={() => onOpenPdfExport(filter, sortBy)}
             className="min-h-[40px] px-4 py-2 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-xs font-bold inline-flex items-center gap-2 hover:opacity-90 transition-opacity whitespace-nowrap cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" strokeWidth={2} />
@@ -550,108 +542,48 @@ export function ProjectWorkspace({
       {/* Film Logs List Section */}
       <section className="space-y-4">
         {logs.length > 0 && (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search
-                className="w-4 h-4 text-m3-on-surface-variant absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
-                strokeWidth={2}
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search ${logs.length} film ${
-                  logs.length === 1 ? 'log' : 'logs'
-                } by title, filename, codec, or notes...`}
-                aria-label="Search film logs"
-                className="w-full h-11 pl-11 pr-10 text-sm rounded-full bg-m3-search text-m3-on-surface placeholder:text-m3-on-surface-variant/75 focus:outline-none focus:ring-2 focus:ring-m3-primary/35 transition-all"
-              />
-              {searchQuery && (
+          <ClipFilterBar
+            logs={logs}
+            filter={filter}
+            onChangeFilter={setFilter}
+            sortBy={sortBy}
+            onChangeSortBy={setSortBy}
+            resultCount={filteredLogs.length}
+            rightSlot={
+              <div
+                className="inline-flex items-center p-1 rounded-full bg-m3-surface-container"
+                role="group"
+                aria-label="Clips view mode"
+              >
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-m3-on-surface-variant hover:bg-m3-surface-container-high cursor-pointer"
-                >
-                  <X className="w-4 h-4" strokeWidth={2} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by rating">
-                <button
-                  type="button"
-                  onClick={() => setRatingFilter('all')}
-                  className={`min-h-[34px] px-3.5 py-1 text-xs font-bold rounded-full transition-colors cursor-pointer ${
-                    ratingFilter === 'all'
-                      ? 'bg-m3-primary-container text-m3-on-primary-container'
-                      : 'bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-container-high'
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => onChangeViewMode('list')}
+                  className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                    viewMode === 'list'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
                   }`}
                 >
-                  All ({logs.length})
+                  <List className="w-3.5 h-3.5" strokeWidth={2} />
+                  <span>List</span>
                 </button>
-                {LOG_RATINGS.map((r) => {
-                  const count = logs.filter((l) => l.rating === r).length;
-                  if (count === 0 && ratingFilter !== r) return null;
-                  return (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setRatingFilter(r)}
-                      className={`min-h-[34px] px-3.5 py-1 text-xs font-bold rounded-full transition-colors cursor-pointer ${
-                        ratingFilter === r
-                          ? 'bg-m3-primary-container text-m3-on-primary-container'
-                          : 'bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-container-high'
-                      }`}
-                    >
-                      {LOG_RATING_LABELS[r]} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-xs font-mono tabular-nums text-m3-on-surface-variant">
-                  {filteredLogs.length} shown
-                </span>
-
-                {/* View Mode Toggle: List vs Detailed */}
-                <div
-                  className="inline-flex items-center p-1 rounded-full bg-m3-surface-container"
-                  role="group"
-                  aria-label="Clips view mode"
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'detailed'}
+                  onClick={() => onChangeViewMode('detailed')}
+                  className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                    viewMode === 'detailed'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                  }`}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'list'}
-                    onClick={() => onChangeViewMode('list')}
-                    className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                      viewMode === 'list'
-                        ? 'bg-m3-secondary-container text-m3-on-secondary-container'
-                        : 'text-m3-on-surface-variant hover:text-m3-on-surface'
-                    }`}
-                  >
-                    <List className="w-3.5 h-3.5" strokeWidth={2} />
-                    <span>List</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'detailed'}
-                    onClick={() => onChangeViewMode('detailed')}
-                    className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                      viewMode === 'detailed'
-                        ? 'bg-m3-secondary-container text-m3-on-secondary-container'
-                        : 'text-m3-on-surface-variant hover:text-m3-on-surface'
-                    }`}
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
-                    <span>Detailed</span>
-                  </button>
-                </div>
+                  <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
+                  <span>Detailed</span>
+                </button>
               </div>
-            </div>
-          </div>
+            }
+          />
         )}
 
         {/* Film Logs: List or Detailed */}
@@ -668,10 +600,7 @@ export function ProjectWorkspace({
             <h3 className="font-editorial text-lg text-m3-on-surface">No matching film logs</h3>
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setRatingFilter('all');
-              }}
+              onClick={() => setFilter(createDefaultClipFilter())}
               className="mt-3 px-4 py-2 text-xs font-bold rounded-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-container-high cursor-pointer"
             >
               Clear filters

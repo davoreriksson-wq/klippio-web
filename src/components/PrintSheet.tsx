@@ -22,8 +22,10 @@ function nonEmptySpecs(rows: SpecRow[]): SpecRow[] {
 }
 
 export function PrintSheet({ project, logs, config }: PrintSheetProps) {
-  const selectedSet = new Set(config.selectedLogIds);
-  const exportLogs = logs.filter((log) => selectedSet.has(log.id));
+  const logsById = new Map(logs.map((log) => [log.id, log]));
+  const exportLogs = config.selectedLogIds
+    .map((id) => logsById.get(id))
+    .filter((log): log is FilmLog => log !== undefined);
   const { sections } = config;
 
   const filledRoles = project.roles.filter((r) => r.role.trim() || r.name.trim());

@@ -37,6 +37,7 @@ import {
   updateCloudProject,
 } from './lib/klippioCloudService';
 import type { FilmLog, KlippioProject, PdfExportConfig } from './types/klippio';
+import type { ClipFilterState, ClipSortKey } from './lib/logFilterSort';
 import { ProjectsHome } from './components/ProjectsHome';
 import { ProjectWorkspace } from './components/ProjectWorkspace';
 import { FilmLogDetailView } from './components/FilmLogDetailView';
@@ -144,6 +145,8 @@ export default function App() {
   // PDF Export Modal & Print Sheet State
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [pdfLockedLogId, setPdfLockedLogId] = useState<string | null>(null);
+  const [pdfInitialFilter, setPdfInitialFilter] = useState<ClipFilterState | null>(null);
+  const [pdfInitialSortBy, setPdfInitialSortBy] = useState<ClipSortKey>('newest');
   const [printPayload, setPrintPayload] = useState<PrintPayload | null>(null);
 
   // Debounced cloud write queues (prevents keystroke writes and typing jitter)
@@ -503,15 +506,19 @@ export default function App() {
   };
 
   // PDF Export Actions
-  const openProjectPdfExport = () => {
+  const openProjectPdfExport = (filter?: ClipFilterState, sortBy?: ClipSortKey) => {
     if (!activeProject) return;
     setPdfLockedLogId(null);
+    setPdfInitialFilter(filter ?? null);
+    setPdfInitialSortBy(sortBy ?? 'newest');
     setPdfModalOpen(true);
   };
 
   const openSingleLogPdfExport = (logId: string) => {
     if (!activeProject) return;
     setPdfLockedLogId(logId);
+    setPdfInitialFilter(null);
+    setPdfInitialSortBy('newest');
     setPdfModalOpen(true);
   };
 
@@ -805,6 +812,8 @@ export default function App() {
         project={activeProject}
         logs={activeProjectLogs}
         lockedSingleLogId={pdfLockedLogId}
+        initialFilter={pdfInitialFilter}
+        initialSortBy={pdfInitialSortBy}
         onClose={() => setPdfModalOpen(false)}
         onTriggerExport={handleTriggerExport}
       />

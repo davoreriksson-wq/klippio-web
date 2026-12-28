@@ -53,6 +53,20 @@ interface PrintPayload {
 }
 
 const CLOUD_SAVE_DEBOUNCE_MS = 1200;
+const PROJECTS_VIEW_KEY = 'klippio_projects_view_v1';
+const CLIPS_VIEW_KEY = 'klippio_clips_view_v1';
+
+export type ViewMode = 'list' | 'detailed';
+
+function readStoredViewMode(key: string, fallback: ViewMode): ViewMode {
+  try {
+    const val = window.localStorage.getItem(key);
+    if (val === 'list' || val === 'detailed') return val;
+  } catch {
+    // Ignore storage errors
+  }
+  return fallback;
+}
 
 export default function App() {
   // Firebase Authentication State
@@ -73,6 +87,12 @@ export default function App() {
   const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(() => getSystemTheme());
   const [m3Seed, setM3Seed] = useState<M3SeedId>(() => readStoredM3Seed());
   const [density, setDensity] = useState<DensityMode>(() => readStoredDensity());
+  const [projectsViewMode, setProjectsViewMode] = useState<ViewMode>(() =>
+    readStoredViewMode(PROJECTS_VIEW_KEY, 'detailed'),
+  );
+  const [clipsViewMode, setClipsViewMode] = useState<ViewMode>(() =>
+    readStoredViewMode(CLIPS_VIEW_KEY, 'list'),
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const resolvedTheme: 'light' | 'dark' = themePref === 'system' ? systemTheme : themePref;
@@ -95,19 +115,23 @@ export default function App() {
     root.setAttribute('data-m3-seed', m3Seed);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      const shellColor = getComputedStyle(root).getPropertyValue('--m3-shell').trim();
-      if (shellColor) {
-        themeMeta.setAttribute('content', shellColor);
+      const surfaceColor = getComputedStyle(root)
+        .getPropertyValue('--md-sys-color-surface')
+        .trim();
+      if (surfaceColor) {
+        themeMeta.setAttribute('content', surfaceColor);
       }
     }
     try {
       window.localStorage.setItem(THEME_PREF_KEY, themePref);
       window.localStorage.setItem(M3_SEED_KEY, m3Seed);
       window.localStorage.setItem(DENSITY_KEY, density);
+      window.localStorage.setItem(PROJECTS_VIEW_KEY, projectsViewMode);
+      window.localStorage.setItem(CLIPS_VIEW_KEY, clipsViewMode);
     } catch {
       // Ignore storage errors
     }
-  }, [themePref, resolvedTheme, m3Seed, density]);
+  }, [themePref, resolvedTheme, m3Seed, density, projectsViewMode, clipsViewMode]);
 
   // Projects & Film Logs State (localStorage when signed out, Firestore when signed in)
   const [projects, setProjects] = useState<KlippioProject[]>(() => loadProjects());
@@ -538,9 +562,9 @@ export default function App() {
 
   return (
     <>
-      <div className="no-print h-screen flex flex-col bg-m3-shell text-m3-on-surface overflow-hidden">
-        {/* Seamless Borderless Material You Top Bar (NO icon to the left of Klippio) */}
-        <header className="h-16 px-4 sm:px-6 flex items-center justify-between gap-4 bg-m3-shell shrink-0 z-20">
+      <div className="no-print h-screen flex flex-col bg-m3-surface text-m3-on-surface overflow-hidden">
+        {/* Seamless Frameless Material You Top Bar (NO icon to the left of Klippio) */}
+        <header className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 bg-m3-surface shrink-0 z-20">
           {/* Brand Wordmark + Contextual Breadcrumb */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
@@ -636,9 +660,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* Floating Rounded Material You Sheet */}
-        <div className="flex-1 flex min-h-0 overflow-hidden px-0 sm:px-3 lg:px-4 sm:pb-3 lg:pb-4">
-          <main className="flex-1 min-w-0 h-full overflow-y-auto bg-m3-sheet rounded-t-[20px] sm:rounded-[20px]">
+        {/* Frameless Full-Canvas Workspace */}
+        <main className="flex-1 min-h-0 overflow-y-auto bg-m3-surface">
             {/* Local -> Cloud migration banner when signed in with local browser data */}
             {user && pendingLocalCount > 0 && (
               <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-6">
@@ -694,15 +717,18 @@ export default function App() {
               <div className="max-w-5xl mx-auto px-5 sm:px-8 py-8 space-y-5 animate-pulse">
                 <div className="h-8 w-52 rounded-full bg-m3-surface-container" />
                 <div className="h-12 w-full rounded-full bg-m3-search" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  <div className="h-36 rounded-2xl bg-m3-shell" />
-                  <div className="h-36 rounded-2xl bg-m3-shell" />
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="h-40 rounded-3xl bg-m3-surface-container-low" />
+                  <div className="h-40 rounded-3xl bg-m3-surface-container-low" />
+                  <div className="h-40 rounded-3xl bg-m3-surface-container-low" />
                 </div>
               </div>
             ) : !activeProject ? (
               <ProjectsHome
                 projects={projects}
                 logs={logs}
+                viewMode={projectsViewMode}
+                onChangeViewMode={setProjectsViewMode}
                 onOpenProject={(projectId) => {
                   setActiveProjectId(projectId);
                   setActiveLogId(null);
@@ -727,6 +753,8 @@ export default function App() {
                 project={activeProject}
                 logs={activeProjectLogs}
                 density={density}
+                viewMode={clipsViewMode}
+                onChangeViewMode={setClipsViewMode}
                 onBackToProjects={() => {
                   void flushPendingSaves();
                   setActiveLogId(null);
@@ -743,8 +771,7 @@ export default function App() {
                 onOpenPdfExport={openProjectPdfExport}
               />
             )}
-          </main>
-        </div>
+        </main>
       </div>
 
       {/* Offline Status Toast */}

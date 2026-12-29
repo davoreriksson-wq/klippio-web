@@ -13,6 +13,7 @@ import {
   List,
   Plus,
   Printer,
+  RotateCcw,
   Star,
   Trash2,
   Upload,
@@ -32,13 +33,38 @@ import {
 import type { DensityMode } from '../lib/theme';
 import { parseMediaInfoFiles } from '../lib/mediaInfoParser';
 import {
+  CLIP_SORT_OPTIONS,
+  countAdvancedFilters,
   createDefaultClipFilter,
   filterAndSortLogs,
   getEffectiveClipDate,
+  hasAnyActiveFilter,
   type ClipFilterState,
   type ClipSortKey,
 } from '../lib/logFilterSort';
 import { ClipFilterBar } from './ClipFilterBar';
+
+const ADD_LOGS_EXPANDED_KEY = 'klippio_add_logs_expanded_v1';
+const FILTER_BAR_EXPANDED_KEY = 'klippio_filter_bar_expanded_v1';
+
+function readStoredBool(key: string, fallback: boolean): boolean {
+  try {
+    const val = window.localStorage.getItem(key);
+    if (val === 'true') return true;
+    if (val === 'false') return false;
+  } catch {
+    // Ignore storage errors
+  }
+  return fallback;
+}
+
+function writeStoredBool(key: string, value: boolean): void {
+  try {
+    window.localStorage.setItem(key, value ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface ProjectWorkspaceProps {
   project: KlippioProject;
@@ -90,6 +116,12 @@ export function ProjectWorkspace({
       !project.generalTech.pictureProfile &&
       logs.length === 0,
   );
+  const [addLogsExpanded, setAddLogsExpanded] = useState(() =>
+    logs.length === 0 ? true : readStoredBool(ADD_LOGS_EXPANDED_KEY, true),
+  );
+  const [filterBarExpanded, setFilterBarExpanded] = useState(() =>
+    readStoredBool(FILTER_BAR_EXPANDED_KEY, true),
+  );
   const [filter, setFilter] = useState<ClipFilterState>(() => createDefaultClipFilter());
   const [sortBy, setSortBy] = useState<ClipSortKey>('newest');
   const [draggingOver, setDraggingOver] = useState(false);
@@ -100,6 +132,22 @@ export function ProjectWorkspace({
   } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const toggleAddLogsExpanded = () => {
+    setAddLogsExpanded((prev) => {
+      const next = !prev;
+      writeStoredBool(ADD_LOGS_EXPANDED_KEY, next);
+      return next;
+    });
+  };
+
+  const toggleFilterBarExpanded = () => {
+    setFilterBarExpanded((prev) => {
+      const next = !prev;
+      writeStoredBool(FILTER_BAR_EXPANDED_KEY, next);
+      return next;
+    });
+  };
 
   const updateProjectFields = (patch: Partial<KlippioProject>) => {
     onUpdateProject({
@@ -186,6 +234,15 @@ export function ProjectWorkspace({
     () => filterAndSortLogs(logs, filter, sortBy),
     [logs, filter, sortBy],
   );
+
+  const anyFilterActive = hasAnyActiveFilter(filter);
+  const activeFilterSummaryCount =
+    (filter.query.trim() ? 1 : 0) +
+    (filter.ratings.length > 0 ? 1 : 0) +
+    (filter.favoritesOnly ? 1 : 0) +
+    countAdvancedFilters(filter);
+  const activeSortLabel =
+    CLIP_SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label ?? 'Newest added';
 
   const filledRoles = project.roles.filter((r) => r.role.trim() || r.name.trim());
   const collapsedSummaryParts = [
@@ -452,7 +509,7 @@ export function ProjectWorkspace({
         )}
       </section>
 
-      {/* Add Film Logs Strip: MediaInfo JSON Import (Click + Drag-and-Drop) or Manual */}
+      {/* Collapsible Add Film Logs Strip: MediaInfo JSON Import (Click + Drag-and-Drop) or Manual */}
       <section
         onDragOver={(e) => {
           e.preventDefault();
@@ -462,7 +519,7 @@ export function ProjectWorkspace({
           if (e.currentTarget === e.target) setDraggingOver(false);
         }}
         onDrop={handleDrop}
-        className={`rounded-3xl p-4 sm:p-5 transition-colors ${
+        className={`rounded-3xl overflow-hidden transition-colors ${
           draggingOver
             ? 'bg-m3-primary-container/60 ring-2 ring-m3-primary'
             : 'bg-m3-surface-container-low'
@@ -477,66 +534,100 @@ export function ProjectWorkspace({
           onChange={(e) => void handleImportFiles(e.target.files)}
         />
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center shrink-0">
-              {draggingOver ? (
-                <Upload className="w-5 h-5" strokeWidth={2} />
-              ) : (
-                <FileJson className="w-5 h-5" strokeWidth={2} />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-m3-on-surface">
+        <button
+          type="button"
+          onClick={toggleAddLogsExpanded}
+          aria-expanded={addLogsExpanded}
+          className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-m3-surface-container transition-colors cursor-pointer"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-m3-on-surface">
                 {draggingOver ? 'Drop MediaInfo JSON files to import' : 'Add film logs'}
+              </h2>
+              <span className="text-[11px] text-m3-on-surface-variant">
+                {addLogsExpanded ? 'Hide' : 'Show'}
+              </span>
+            </div>
+            {!addLogsExpanded && (
+              <p className="text-xs text-m3-on-surface-variant truncate mt-0.5">
+                {draggingOver
+                  ? 'Release to import your MediaInfo JSON files'
+                  : 'Import MediaInfo .json (click or drag & drop) or create manually'}
               </p>
-              <p className="text-xs text-m3-on-surface-variant mt-0.5">
-                Select or drag &amp; drop one or more MediaInfo <span className="font-mono">.json</span>{' '}
-                files, or create a manual log from scratch.
-              </p>
+            )}
+          </div>
+          <span className="w-8 h-8 rounded-full bg-m3-surface-container-high text-m3-on-surface-variant flex items-center justify-center shrink-0">
+            {addLogsExpanded ? (
+              <ChevronUp className="w-4 h-4" strokeWidth={2} />
+            ) : (
+              <ChevronDown className="w-4 h-4" strokeWidth={2} />
+            )}
+          </span>
+        </button>
+
+        {addLogsExpanded && (
+          <div className="px-5 sm:px-6 pb-5 pt-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center shrink-0">
+                {draggingOver ? (
+                  <Upload className="w-5 h-5" strokeWidth={2} />
+                ) : (
+                  <FileJson className="w-5 h-5" strokeWidth={2} />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm text-m3-on-surface-variant leading-relaxed">
+                  Select or drag &amp; drop one or more MediaInfo{' '}
+                  <span className="font-mono">.json</span> files, or create a manual log from
+                  scratch.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => fileInputRef.current?.click()}
+                className="min-h-[42px] px-4 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap cursor-pointer"
+              >
+                <FileJson className="w-4 h-4 shrink-0" strokeWidth={2} />
+                <span>{importing ? 'Importing...' : 'Import MediaInfo (JSON)'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onCreateManualLog}
+                className="min-h-[42px] px-4 py-2 rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest text-m3-on-surface text-xs font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <FilePlus2 className="w-4 h-4 text-m3-secondary shrink-0" strokeWidth={2} />
+                <span>Create manually</span>
+              </button>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              disabled={importing}
-              onClick={() => fileInputRef.current?.click()}
-              className="min-h-[42px] px-4 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap cursor-pointer"
-            >
-              <FileJson className="w-4 h-4 shrink-0" strokeWidth={2} />
-              <span>{importing ? 'Importing...' : 'Import MediaInfo (JSON)'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onCreateManualLog}
-              className="min-h-[42px] px-4 py-2 rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest text-m3-on-surface text-xs font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <FilePlus2 className="w-4 h-4 text-m3-secondary shrink-0" strokeWidth={2} />
-              <span>Create manually</span>
-            </button>
-          </div>
-        </div>
+        )}
 
         {importNotice && (
-          <div
-            role={importNotice.type === 'error' ? 'alert' : 'status'}
-            className={`mt-3.5 px-4 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-3 ${
-              importNotice.type === 'error'
-                ? 'bg-[#DC2626]/15 text-[#DC2626] dark:text-[#FCA5A5]'
-                : 'bg-m3-secondary-container/75 text-m3-on-secondary-container'
-            }`}
-          >
-            <span>{importNotice.text}</span>
-            <button
-              type="button"
-              onClick={() => setImportNotice(null)}
-              aria-label="Dismiss notice"
-              className="p-1 rounded-full hover:bg-black/10 cursor-pointer shrink-0"
+          <div className="px-5 sm:px-6 pb-4">
+            <div
+              role={importNotice.type === 'error' ? 'alert' : 'status'}
+              className={`px-4 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-3 ${
+                importNotice.type === 'error'
+                  ? 'bg-[#DC2626]/15 text-[#DC2626] dark:text-[#FCA5A5]'
+                  : 'bg-m3-secondary-container/75 text-m3-on-secondary-container'
+              }`}
             >
-              <X className="w-3.5 h-3.5" strokeWidth={2} />
-            </button>
+              <span>{importNotice.text}</span>
+              <button
+                type="button"
+                onClick={() => setImportNotice(null)}
+                aria-label="Dismiss notice"
+                className="p-1 rounded-full hover:bg-black/10 cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={2} />
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -544,48 +635,114 @@ export function ProjectWorkspace({
       {/* Film Logs List Section */}
       <section className="space-y-4">
         {logs.length > 0 && (
-          <ClipFilterBar
-            logs={logs}
-            filter={filter}
-            onChangeFilter={setFilter}
-            sortBy={sortBy}
-            onChangeSortBy={setSortBy}
-            resultCount={filteredLogs.length}
-            rightSlot={
-              <div
-                className="inline-flex items-center p-1 rounded-full bg-m3-surface-container"
-                role="group"
-                aria-label="Clips view mode"
+          <div className="rounded-3xl bg-m3-surface-container-low overflow-hidden">
+            {/* Collapsible Search, Filter & Sort Header */}
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-5 sm:px-6 py-3.5">
+              <button
+                type="button"
+                onClick={toggleFilterBarExpanded}
+                aria-expanded={filterBarExpanded}
+                className="flex-1 min-w-0 text-left py-0.5 cursor-pointer group"
               >
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-bold text-m3-on-surface group-hover:text-m3-primary transition-colors">
+                    Search, filter &amp; sort
+                  </h2>
+                  {activeFilterSummaryCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-m3-primary text-m3-on-primary text-[10px] font-bold leading-none tabular-nums">
+                      {activeFilterSummaryCount} active
+                    </span>
+                  )}
+                  <span className="text-[11px] text-m3-on-surface-variant">
+                    {filterBarExpanded ? 'Hide' : 'Show'}
+                  </span>
+                </div>
+                {!filterBarExpanded && (
+                  <p className="text-xs text-m3-on-surface-variant truncate mt-0.5">
+                    {filteredLogs.length} of {logs.length} shown · Sort: {activeSortLabel}
+                    {filter.query.trim() ? ` · "${filter.query.trim()}"` : ''}
+                  </p>
+                )}
+              </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {!filterBarExpanded && anyFilterActive && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter(createDefaultClipFilter())}
+                    className="min-h-[32px] px-2.5 py-1 text-xs font-bold rounded-full text-m3-primary hover:bg-m3-surface-container inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" strokeWidth={2} />
+                    <span>Reset</span>
+                  </button>
+                )}
+
+                <div
+                  className="inline-flex items-center p-1 rounded-full bg-m3-surface-container"
+                  role="group"
+                  aria-label="Clips view mode"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'list'}
+                    onClick={() => onChangeViewMode('list')}
+                    className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                      viewMode === 'list'
+                        ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                        : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" strokeWidth={2} />
+                    <span>List</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'detailed'}
+                    onClick={() => onChangeViewMode('detailed')}
+                    className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                      viewMode === 'detailed'
+                        ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                        : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
+                    <span>Detailed</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  aria-pressed={viewMode === 'list'}
-                  onClick={() => onChangeViewMode('list')}
-                  className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                    viewMode === 'list'
-                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
-                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
-                  }`}
+                  onClick={toggleFilterBarExpanded}
+                  aria-expanded={filterBarExpanded}
+                  aria-label={
+                    filterBarExpanded
+                      ? 'Minimize search, filter and sort'
+                      : 'Expand search, filter and sort'
+                  }
+                  className="w-8 h-8 rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest text-m3-on-surface-variant flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                 >
-                  <List className="w-3.5 h-3.5" strokeWidth={2} />
-                  <span>List</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={viewMode === 'detailed'}
-                  onClick={() => onChangeViewMode('detailed')}
-                  className={`min-h-[30px] px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                    viewMode === 'detailed'
-                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
-                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
-                  <span>Detailed</span>
+                  {filterBarExpanded ? (
+                    <ChevronUp className="w-4 h-4" strokeWidth={2} />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" strokeWidth={2} />
+                  )}
                 </button>
               </div>
-            }
-          />
+            </div>
+
+            {filterBarExpanded && (
+              <div className="px-4 sm:px-6 pb-5 pt-1">
+                <ClipFilterBar
+                  logs={logs}
+                  filter={filter}
+                  onChangeFilter={setFilter}
+                  sortBy={sortBy}
+                  onChangeSortBy={setSortBy}
+                  resultCount={filteredLogs.length}
+                />
+              </div>
+            )}
+          </div>
         )}
 
         {/* Film Logs: List or Detailed */}

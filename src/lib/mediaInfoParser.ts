@@ -338,12 +338,16 @@ export function parseMediaInfoJsonText(
     const filename = filenameFromGeneral || filenameFromRef || fallbackName;
     const title = deriveReadableTitle(filename) || filename;
     const tech = buildTechFromTracks(general, video, audio);
+    const dateMatch = tech.recordedDate.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+    const clipDate = dateMatch ? dateMatch[1] : '';
 
     logs.push({
       id: createUid('log'),
       projectId,
       title,
       filename,
+      clipDate,
+      people: [],
       rating: 'unrated',
       favorite: false,
       notes: '',

@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
   Film,
   Info,
+  Plus,
   Printer,
   Star,
   Trash2,
+  Users,
   Volume2,
+  X,
 } from 'lucide-react';
 import {
   LOG_RATINGS,
@@ -20,6 +24,7 @@ import {
 interface FilmLogDetailViewProps {
   project: KlippioProject;
   log: FilmLog;
+  suggestedPeople?: string[];
   onBackToProject: () => void;
   onUpdateLog: (updated: FilmLog) => void;
   onDeleteLog: (logId: string) => void;
@@ -39,15 +44,25 @@ function getActiveRatingStyle(rating: LogRating): string {
   }
 }
 
+function getTodayLocalIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function FilmLogDetailView({
   project,
   log,
+  suggestedPeople = [],
   onBackToProject,
   onUpdateLog,
   onDeleteLog,
   onOpenPdfExport,
 }: FilmLogDetailViewProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [personInput, setPersonInput] = useState('');
 
   const patchLog = (patch: Partial<FilmLog>) => {
     onUpdateLog({
@@ -65,6 +80,39 @@ export function FilmLogDetailView({
       },
     });
   };
+
+  const addPeopleFromText = (raw: string) => {
+    const candidates = raw
+      .split(',')
+      .map((s) => s.trim().slice(0, 80))
+      .filter(Boolean);
+    if (candidates.length === 0) return;
+
+    const existingKeys = new Set(log.people.map((p) => p.toLowerCase()));
+    const next = [...log.people];
+    for (const name of candidates) {
+      if (next.length >= 25) break;
+      const key = name.toLowerCase();
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      next.push(name);
+    }
+    if (next.length !== log.people.length) {
+      patchLog({ people: next });
+    }
+    setPersonInput('');
+  };
+
+  const removePerson = (nameToRemove: string) => {
+    patchLog({ people: log.people.filter((p) => p !== nameToRemove) });
+  };
+
+  const remainingSuggestions = suggestedPeople.filter(
+    (name) => !log.people.some((p) => p.toLowerCase() === name.toLowerCase()),
+  );
+
+  const techDateMatch = log.tech.recordedDate.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  const mediaInfoDate = techDateMatch ? techDateMatch[1] : '';
 
   const inputClass =
     'w-full min-w-0 px-3.5 py-2.5 text-xs sm:text-sm rounded-2xl bg-m3-sheet text-m3-on-surface placeholder:text-m3-on-surface-variant/55 focus:outline-none focus:ring-2 focus:ring-m3-primary/35 transition-shadow';
@@ -159,6 +207,144 @@ export function FilmLogDetailView({
           <div className="text-[11px] font-mono text-m3-on-surface-variant px-2 pb-2">
             Source: {log.source === 'mediainfo' ? 'MediaInfo JSON' : 'Manual'}
           </div>
+        </div>
+      </section>
+
+      {/* Date & People in Clip */}
+      <section className="p-5 rounded-3xl bg-m3-surface-container grid grid-cols-1 md:grid-cols-[230px_1fr] gap-5 items-start">
+        {/* Shoot / Clip Date */}
+        <div className="space-y-2">
+          <label
+            htmlFor="log-clip-date"
+            className="flex items-center gap-1.5 text-xs font-bold text-m3-on-surface"
+          >
+            <Calendar className="w-3.5 h-3.5 text-m3-primary shrink-0" strokeWidth={2} />
+            <span>Date</span>
+          </label>
+          <input
+            id="log-clip-date"
+            type="date"
+            value={log.clipDate}
+            onChange={(e) => patchLog({ clipDate: e.target.value })}
+            className={`${inputClass} font-mono tabular-nums`}
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => patchLog({ clipDate: getTodayLocalIso() })}
+              className="px-2.5 py-1 rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest text-[11px] font-bold text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
+            >
+              Today
+            </button>
+            {mediaInfoDate && log.clipDate !== mediaInfoDate && (
+              <button
+                type="button"
+                onClick={() => patchLog({ clipDate: mediaInfoDate })}
+                className="px-2.5 py-1 rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest text-[11px] font-bold text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
+              >
+                {mediaInfoDate}
+              </button>
+            )}
+            {log.clipDate && (
+              <button
+                type="button"
+                onClick={() => patchLog({ clipDate: '' })}
+                className="px-2.5 py-1 rounded-full text-[11px] font-bold text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* People Appearing in Clip */}
+        <div className="space-y-2.5 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="log-people-input"
+              className="flex items-center gap-1.5 text-xs font-bold text-m3-on-surface"
+            >
+              <Users className="w-3.5 h-3.5 text-m3-secondary shrink-0" strokeWidth={2} />
+              <span>People in clip</span>
+            </label>
+            {log.people.length > 0 && (
+              <span className="text-[11px] font-mono tabular-nums text-m3-on-surface-variant">
+                {log.people.length}/25
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              id="log-people-input"
+              type="text"
+              maxLength={80}
+              value={personInput}
+              disabled={log.people.length >= 25}
+              onChange={(e) => setPersonInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ',') {
+                  e.preventDefault();
+                  addPeopleFromText(personInput);
+                }
+              }}
+              placeholder={
+                log.people.length >= 25
+                  ? 'Maximum 25 people reached'
+                  : 'Add name (press Enter or separate with comma)...'
+              }
+              className={inputClass}
+            />
+            <button
+              type="button"
+              disabled={!personInput.trim() || log.people.length >= 25}
+              onClick={() => addPeopleFromText(personInput)}
+              className="min-h-[40px] px-3.5 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-45 transition-opacity shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+              <span>Add</span>
+            </button>
+          </div>
+
+          {log.people.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {log.people.map((person) => (
+                <span
+                  key={person}
+                  className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-xs font-bold"
+                >
+                  <span>{person}</span>
+                  <button
+                    type="button"
+                    onClick={() => removePerson(person)}
+                    aria-label={`Remove ${person}`}
+                    className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/15 transition-colors cursor-pointer"
+                  >
+                    <X className="w-3 h-3" strokeWidth={2.5} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {remainingSuggestions.length > 0 && log.people.length < 25 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] text-m3-on-surface-variant mr-0.5">
+                Quick add:
+              </span>
+              {remainingSuggestions.slice(0, 12).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => addPeopleFromText(name)}
+                  className="px-2.5 py-1 rounded-full bg-m3-surface-container-high hover:bg-m3-primary-container hover:text-m3-on-primary-container text-[11px] font-bold text-m3-on-surface-variant inline-flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" strokeWidth={2} />
+                  <span>{name}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

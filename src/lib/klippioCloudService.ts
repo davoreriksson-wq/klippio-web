@@ -79,9 +79,34 @@ export function sanitizeProjectForCloud(project: KlippioProject): {
   return { name, description, roles, generalTech };
 }
 
+function sanitizeClipDate(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  const trimmed = val.trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : '';
+}
+
+function sanitizePeople(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const item of val) {
+    if (typeof item !== 'string') continue;
+    const cleaned = item.trim().slice(0, 80);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+    if (result.length >= 25) break;
+  }
+  return result;
+}
+
 export function sanitizeLogForCloud(log: FilmLog): {
   title: string;
   filename: string;
+  clipDate: string;
+  people: string[];
   rating: LogRating;
   favorite: boolean;
   notes: string;
@@ -115,6 +140,8 @@ export function sanitizeLogForCloud(log: FilmLog): {
   return {
     title: trimStr(log.title, 200),
     filename: trimStr(log.filename, 260),
+    clipDate: sanitizeClipDate(log.clipDate),
+    people: sanitizePeople(log.people),
     rating,
     favorite: Boolean(log.favorite),
     notes: trimStr(log.notes, 8000),
@@ -220,6 +247,8 @@ export function subscribeToKlippioLogs(
           projectId: trimStr(data.projectId, 128),
           title: trimStr(data.title, 200),
           filename: trimStr(data.filename, 260),
+          clipDate: sanitizeClipDate(data.clipDate),
+          people: sanitizePeople(data.people),
           rating,
           favorite: Boolean(data.favorite),
           notes: trimStr(data.notes, 8000),

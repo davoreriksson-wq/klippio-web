@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
   Camera,
   ChevronDown,
   ChevronRight,
@@ -33,6 +34,7 @@ import { parseMediaInfoFiles } from '../lib/mediaInfoParser';
 import {
   createDefaultClipFilter,
   filterAndSortLogs,
+  getEffectiveClipDate,
   type ClipFilterState,
   type ClipSortKey,
 } from '../lib/logFilterSort';
@@ -613,6 +615,7 @@ export function ProjectWorkspace({
               const displayTitle = log.title.trim() || log.filename.trim() || 'Untitled film log';
               const showFilenameSeparately =
                 log.filename.trim() && log.filename.trim() !== displayTitle;
+              const effectiveDate = getEffectiveClipDate(log);
 
               return (
                 <div
@@ -664,6 +667,23 @@ export function ProjectWorkspace({
                         {LOG_RATING_LABELS[log.rating]}
                       </span>
                     </div>
+
+                    {(effectiveDate || log.people.length > 0) && (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-on-surface-variant">
+                        {effectiveDate && (
+                          <span className="inline-flex items-center gap-1 font-mono tabular-nums text-m3-on-surface/90">
+                            <Calendar className="w-3 h-3 text-m3-primary shrink-0" strokeWidth={2} />
+                            <span>{effectiveDate}</span>
+                          </span>
+                        )}
+                        {log.people.length > 0 && (
+                          <span className="inline-flex items-center gap-1 text-m3-on-surface/90 min-w-0">
+                            <Users className="w-3 h-3 text-m3-secondary shrink-0" strokeWidth={2} />
+                            <span className="truncate">{log.people.join(', ')}</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-m3-on-surface-variant">
                       {showFilenameSeparately && (
@@ -778,6 +798,27 @@ export function ProjectWorkspace({
                         {LOG_RATING_LABELS[log.rating]}
                       </span>
                     </div>
+
+                    {/* Date & People Chips */}
+                    {(getEffectiveClipDate(log) || log.people.length > 0) && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {getEffectiveClipDate(log) && (
+                          <span className="px-2.5 py-1 rounded-full bg-m3-surface-container text-[11px] font-mono tabular-nums text-m3-on-surface inline-flex items-center gap-1.5">
+                            <Calendar className="w-3 h-3 text-m3-primary shrink-0" strokeWidth={2} />
+                            <span>{getEffectiveClipDate(log)}</span>
+                          </span>
+                        )}
+                        {log.people.map((person) => (
+                          <span
+                            key={person}
+                            className="px-2.5 py-1 rounded-full bg-m3-secondary-container/75 text-m3-on-secondary-container text-[11px] font-bold inline-flex items-center gap-1"
+                          >
+                            <Users className="w-3 h-3 shrink-0" strokeWidth={2} />
+                            <span>{person}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
 
                     {/* Prominent Notes Preview */}
                     {log.notes.trim() && (

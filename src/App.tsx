@@ -344,6 +344,21 @@ export default function App() {
     [activeProjectLogs, activeLogId],
   );
 
+  const projectPeopleSuggestions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const log of activeProjectLogs) {
+      for (const person of log.people) {
+        const trimmed = person.trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (!map.has(key)) map.set(key, trimmed);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      a.localeCompare(b, 'sv', { sensitivity: 'base' }),
+    );
+  }, [activeProjectLogs]);
+
   // Project Actions
   const handleCreateProject = (name: string, description: string) => {
     const created = createNewProject(name, description);
@@ -747,6 +762,7 @@ export default function App() {
               <FilmLogDetailView
                 project={activeProject}
                 log={activeLog}
+                suggestedPeople={projectPeopleSuggestions}
                 onBackToProject={() => {
                   void flushPendingSaves();
                   setActiveLogId(null);

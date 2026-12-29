@@ -23,6 +23,7 @@ import {
   CLIP_SORT_OPTIONS,
   createDefaultClipFilter,
   filterAndSortLogs,
+  getEffectiveClipDate,
   hasAnyActiveFilter,
   sortLogs,
   type ClipFilterState,
@@ -110,7 +111,13 @@ export function PdfExportModal({
 
   useEffect(() => {
     if (!open) return;
-    const nextFilter = initialFilter ? { ...initialFilter, ratings: [...initialFilter.ratings] } : createDefaultClipFilter();
+    const nextFilter = initialFilter
+      ? {
+          ...initialFilter,
+          ratings: [...initialFilter.ratings],
+          selectedPeople: [...initialFilter.selectedPeople],
+        }
+      : createDefaultClipFilter();
     setFilter(nextFilter);
     setSortBy(initialSortBy);
     setExcludedIds(new Set());
@@ -388,6 +395,15 @@ export function PdfExportModal({
                         {filteredSortedLogs.map((log) => {
                           const checked = !excludedIds.has(log.id);
                           const summary = buildTechSummary(log.tech).slice(0, 3).join(' · ');
+                          const effectiveDate = getEffectiveClipDate(log);
+                          const subParts = [
+                            effectiveDate,
+                            log.people.length > 0 ? log.people.join(', ') : '',
+                            log.filename && log.title && log.filename !== log.title
+                              ? log.filename
+                              : '',
+                            summary,
+                          ].filter(Boolean);
                           return (
                             <button
                               key={log.id}
@@ -415,17 +431,9 @@ export function PdfExportModal({
                                   <div className="text-xs font-bold text-m3-on-surface truncate">
                                     {log.title || log.filename || 'Untitled clip'}
                                   </div>
-                                  {(summary ||
-                                    (log.filename && log.title && log.filename !== log.title)) && (
+                                  {subParts.length > 0 && (
                                     <div className="text-[10px] text-m3-on-surface-variant truncate">
-                                      {[
-                                        log.filename && log.title && log.filename !== log.title
-                                          ? log.filename
-                                          : '',
-                                        summary,
-                                      ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
+                                      {subParts.join(' · ')}
                                     </div>
                                   )}
                                 </div>

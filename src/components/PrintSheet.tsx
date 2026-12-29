@@ -5,6 +5,7 @@ import {
   type KlippioProject,
   type PdfExportConfig,
 } from '../types/klippio';
+import { getEffectiveClipDate } from '../lib/logFilterSort';
 
 interface PrintSheetProps {
   project: KlippioProject;
@@ -201,6 +202,24 @@ export function PrintSheet({ project, logs, config }: PrintSheetProps) {
                   </div>
                 )}
               </div>
+
+              {/* Date & People */}
+              {(getEffectiveClipDate(log) || log.people.length > 0) && (
+                <div className="pl-6 mb-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[10.5px] text-[#302C44]">
+                  {getEffectiveClipDate(log) && (
+                    <span>
+                      <span className="text-[#5B5675]">Date:</span>{' '}
+                      <span className="tabular-nums">{getEffectiveClipDate(log)}</span>
+                    </span>
+                  )}
+                  {log.people.length > 0 && (
+                    <span>
+                      <span className="text-[#5B5675]">People:</span>{' '}
+                      <span>{log.people.join(', ')}</span>
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Notes */}
               {hasNotes && (

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowUpDown,
+  Calendar,
   FileText,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Star,
+  Users,
   X,
 } from 'lucide-react';
 import { LOG_RATINGS, LOG_RATING_LABELS, type FilmLog, type LogRating } from '../types/klippio';
@@ -34,6 +36,7 @@ interface ClipFilterBarProps {
 const SEARCH_SCOPES: Array<{ id: SearchScope; label: string }> = [
   { id: 'all', label: 'Everywhere' },
   { id: 'title_filename', label: 'Title & file' },
+  { id: 'people', label: 'People' },
   { id: 'notes', label: 'Notes' },
   { id: 'tech', label: 'Tech specs' },
 ];
@@ -66,12 +69,24 @@ export function ClipFilterBar({
     patchFilter({ ratings: nextRatings });
   };
 
+  const togglePerson = (person: string) => {
+    const key = person.toLowerCase();
+    const exists = filter.selectedPeople.some((p) => p.toLowerCase() === key);
+    const nextPeople = exists
+      ? filter.selectedPeople.filter((p) => p.toLowerCase() !== key)
+      : [...filter.selectedPeople, person];
+    patchFilter({ selectedPeople: nextPeople });
+  };
+
   const handleReset = () => {
     onChangeFilter(createDefaultClipFilter());
   };
 
   const selectClass =
     'w-full min-w-0 h-9 px-3 text-xs rounded-2xl bg-m3-sheet text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary/35 cursor-pointer';
+
+  const exactSelectedDate =
+    filter.dateFrom && filter.dateFrom === filter.dateTo ? filter.dateFrom : '';
 
   const hasTechFacets =
     facets.resolutions.length > 0 ||
@@ -94,13 +109,15 @@ export function ClipFilterBar({
             value={filter.query}
             onChange={(e) => patchFilter({ query: e.target.value })}
             placeholder={
-              filter.searchIn === 'notes'
-                ? 'Search inside clip notes...'
-                : filter.searchIn === 'tech'
-                  ? 'Search codec, resolution, fps, audio...'
-                  : filter.searchIn === 'title_filename'
-                    ? 'Search title or filename...'
-                    : `Search ${logs.length} ${logs.length === 1 ? 'clip' : 'clips'} (multi-word supported)...`
+              filter.searchIn === 'people'
+                ? 'Search by person name...'
+                : filter.searchIn === 'notes'
+                  ? 'Search inside clip notes...'
+                  : filter.searchIn === 'tech'
+                    ? 'Search codec, resolution, fps, audio...'
+                    : filter.searchIn === 'title_filename'
+                      ? 'Search title or filename...'
+                      : `Search ${logs.length} ${logs.length === 1 ? 'clip' : 'clips'} by title, person, date, notes...`
             }
             aria-label="Search film logs"
             className={`w-full pl-10 pr-9 rounded-full bg-m3-search text-m3-on-surface placeholder:text-m3-on-surface-variant/75 focus:outline-none focus:ring-2 focus:ring-m3-primary/35 transition-all ${
@@ -172,7 +189,7 @@ export function ClipFilterBar({
         </div>
       </div>
 
-      {/* Quick Multi-Select Rating + Favorite Chips Row */}
+      {/* Quick Multi-Select Rating + Favorite + Active Date/People Chips Row */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div
           className="flex flex-wrap items-center gap-1.5"
@@ -230,6 +247,37 @@ export function ClipFilterBar({
             <span>Favorites</span>
           </button>
 
+          {/* Active Date & People quick-remove pills when panel is collapsed */}
+          {!advancedOpen && (filter.dateFrom || filter.dateTo) && (
+            <button
+              type="button"
+              onClick={() => patchFilter({ dateFrom: '', dateTo: '' })}
+              className="min-h-[32px] px-3 py-1 text-xs font-bold rounded-full bg-m3-secondary-container text-m3-on-secondary-container inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Calendar className="w-3 h-3" strokeWidth={2} />
+              <span className="font-mono">
+                {exactSelectedDate
+                  ? exactSelectedDate
+                  : `${filter.dateFrom || '…'} – ${filter.dateTo || '…'}`}
+              </span>
+              <X className="w-3 h-3" strokeWidth={2.5} />
+            </button>
+          )}
+
+          {!advancedOpen &&
+            filter.selectedPeople.map((person) => (
+              <button
+                key={person}
+                type="button"
+                onClick={() => togglePerson(person)}
+                className="min-h-[32px] px-3 py-1 text-xs font-bold rounded-full bg-m3-secondary-container text-m3-on-secondary-container inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Users className="w-3 h-3" strokeWidth={2} />
+                <span>{person}</span>
+                <X className="w-3 h-3" strokeWidth={2.5} />
+              </button>
+            ))}
+
           {anyActive && (
             <button
               type="button"
@@ -254,10 +302,10 @@ export function ClipFilterBar({
         )}
       </div>
 
-      {/* Expandable Advanced Search & Technical Filter Panel */}
+      {/* Expandable Advanced Search, Date, People & Technical Filter Panel */}
       {advancedOpen && (
         <div
-          className={`rounded-2xl bg-m3-surface-container space-y-3.5 ${
+          className={`rounded-2xl bg-m3-surface-container space-y-4 ${
             compact ? 'p-3.5' : 'p-4 sm:p-5'
           }`}
         >
@@ -317,9 +365,137 @@ export function ClipFilterBar({
             </div>
           </div>
 
-          {/* Row 2: Technical Facets (dynamically populated from clips in this project) */}
+          {/* Row 2: Date & People Filters */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 pt-2 border-t border-m3-outline-variant/35">
+            {/* Date Filter (Exact date shortcut + From/To range) */}
+            <div className={facets.peopleList.length > 0 ? 'lg:col-span-6 space-y-2' : 'lg:col-span-12 space-y-2'}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-m3-on-surface">
+                  <Calendar className="w-3.5 h-3.5 text-m3-primary" strokeWidth={2} />
+                  <span>Date</span>
+                </span>
+                {(filter.dateFrom || filter.dateTo) && (
+                  <button
+                    type="button"
+                    onClick={() => patchFilter({ dateFrom: '', dateTo: '' })}
+                    className="text-[11px] font-bold text-m3-primary hover:underline cursor-pointer"
+                  >
+                    Clear date
+                  </button>
+                )}
+              </div>
+
+              <div
+                className={`grid gap-2 ${
+                  facets.datesList.length > 0
+                    ? 'grid-cols-1 sm:grid-cols-3'
+                    : 'grid-cols-2'
+                }`}
+              >
+                {facets.datesList.length > 0 && (
+                  <div>
+                    <label className="block text-[10px] font-medium text-m3-on-surface-variant mb-1">
+                      Specific date
+                    </label>
+                    <select
+                      value={exactSelectedDate}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        patchFilter({ dateFrom: val, dateTo: val });
+                      }}
+                      aria-label="Filter by specific date"
+                      className={`${selectClass} font-mono`}
+                    >
+                      <option value="">Any date</option>
+                      {facets.datesList.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div>
+                  <label className="block text-[10px] font-medium text-m3-on-surface-variant mb-1">
+                    From date
+                  </label>
+                  <input
+                    type="date"
+                    value={filter.dateFrom}
+                    onChange={(e) => patchFilter({ dateFrom: e.target.value })}
+                    aria-label="Filter from date"
+                    className={`${selectClass} font-mono`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-m3-on-surface-variant mb-1">
+                    To date
+                  </label>
+                  <input
+                    type="date"
+                    value={filter.dateTo}
+                    onChange={(e) => patchFilter({ dateTo: e.target.value })}
+                    aria-label="Filter to date"
+                    className={`${selectClass} font-mono`}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* People Multi-Select Chips */}
+            {facets.peopleList.length > 0 && (
+              <div className="lg:col-span-6 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-m3-on-surface">
+                    <Users className="w-3.5 h-3.5 text-m3-secondary" strokeWidth={2} />
+                    <span>People in clip</span>
+                  </span>
+                  {filter.selectedPeople.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => patchFilter({ selectedPeople: [] })}
+                      className="text-[11px] font-bold text-m3-primary hover:underline cursor-pointer"
+                    >
+                      Clear people
+                    </button>
+                  )}
+                </div>
+
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label="Filter by people"
+                >
+                  {facets.peopleList.map((person) => {
+                    const key = person.toLowerCase();
+                    const isSelected = filter.selectedPeople.some((p) => p.toLowerCase() === key);
+                    const count = logs.filter((l) =>
+                      l.people.some((p) => p.trim().toLowerCase() === key),
+                    ).length;
+                    return (
+                      <button
+                        key={person}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => togglePerson(person)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                            : 'bg-m3-sheet text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-container-high'
+                        }`}
+                      >
+                        {person} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Row 3: Technical Facets (dynamically populated from clips in this project) */}
           {hasTechFacets && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-m3-outline-variant/35">
               {facets.resolutions.length > 0 && (
                 <div>
                   <label className="block text-[10px] font-medium text-m3-on-surface-variant mb-1">

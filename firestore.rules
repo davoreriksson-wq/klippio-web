@@ -46,6 +46,16 @@ service cloud.firestore {
       return val is string && val.size() <= maxLen;
     }
 
+    function isOptionalIsoDate(val) {
+      return val is string && val.size() <= 10 && val.matches('^$|^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidPeopleList(list) {
+      return list is list
+        && list.size() <= 25
+        && (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= 80));
+    }
+
     function isValidTags(tags) {
       return tags is list
         && tags.size() <= 15
@@ -203,6 +213,8 @@ service cloud.firestore {
           'projectId',
           'title',
           'filename',
+          'clipDate',
+          'people',
           'rating',
           'favorite',
           'notes',
@@ -216,6 +228,8 @@ service cloud.firestore {
         && isValidId(data.projectId)
         && isOptionalStr(data.title, 200)
         && isOptionalStr(data.filename, 260)
+        && (!('clipDate' in data) || isOptionalIsoDate(data.clipDate))
+        && (!('people' in data) || isValidPeopleList(data.people))
         && data.rating is string
         && data.rating.size() <= 20
         && data.rating in ['usable', 'maybe', 'not_usable', 'unrated']
@@ -474,6 +488,8 @@ service cloud.firestore {
           || incoming().diff(existing()).affectedKeys().hasOnly([
             'title',
             'filename',
+            'clipDate',
+            'people',
             'rating',
             'favorite',
             'notes',

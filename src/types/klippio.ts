@@ -62,6 +62,8 @@ export interface FilmLog {
   projectId: string;
   title: string;
   filename: string;
+  clipDate: string; // YYYY-MM-DD or ''
+  people: string[];
   rating: LogRating;
   favorite: boolean;
   notes: string;

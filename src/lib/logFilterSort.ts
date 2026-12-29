@@ -1,28 +1,30 @@
 import { LOG_RATING_LABELS, type FilmLog, type LogRating } from '../types/klippio';
 
-export type SearchScope = 'all' | 'title_filename' | 'notes' | 'tech';
+export type SearchScope = 'all' | 'title_filename' | 'people' | 'notes' | 'tech';
 
 export type ClipSortKey =
   | 'newest'
   | 'oldest'
+  | 'recorded_desc'
+  | 'recorded_asc'
   | 'title_asc'
   | 'title_desc'
   | 'filename_asc'
   | 'rating'
   | 'duration_desc'
-  | 'duration_asc'
-  | 'recorded_desc';
+  | 'duration_asc';
 
 export const CLIP_SORT_OPTIONS: Array<{ value: ClipSortKey; label: string }> = [
   { value: 'newest', label: 'Newest added' },
   { value: 'oldest', label: 'Oldest added' },
+  { value: 'recorded_desc', label: 'Date (Newest)' },
+  { value: 'recorded_asc', label: 'Date (Oldest)' },
   { value: 'title_asc', label: 'Title A–Ö' },
   { value: 'title_desc', label: 'Title Ö–A' },
   { value: 'filename_asc', label: 'Filename A–Ö' },
   { value: 'rating', label: 'Rating (Best first)' },
   { value: 'duration_desc', label: 'Duration (Longest)' },
   { value: 'duration_asc', label: 'Duration (Shortest)' },
-  { value: 'recorded_desc', label: 'Recorded date' },
 ];
 
 export interface ClipFilterState {
@@ -32,6 +34,9 @@ export interface ClipFilterState {
   favoritesOnly: boolean;
   hasNotesOnly: boolean;
   source: 'all' | 'mediainfo' | 'manual';
+  selectedPeople: string[];
+  dateFrom: string;
+  dateTo: string;
   resolution: string;
   fps: string;
   videoCodec: string;
@@ -40,11 +45,20 @@ export interface ClipFilterState {
 }
 
 export interface ClipFilterFacets {
+  peopleList: string[];
+  datesList: string[];
   resolutions: string[];
   fpsList: string[];
   videoCodecs: string[];
   colorProfiles: string[];
   audioChannelsList: string[];
+}
+
+export function getEffectiveClipDate(log: FilmLog): string {
+  const manual = log.clipDate.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(manual)) return manual;
+  const match = log.tech.recordedDate.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  return match ? match[1] : '';
 }
 
 export function createDefaultClipFilter(): ClipFilterState {
@@ -55,6 +69,9 @@ export function createDefaultClipFilter(): ClipFilterState {
     favoritesOnly: false,
     hasNotesOnly: false,
     source: 'all',
+    selectedPeople: [],
+    dateFrom: '',
+    dateTo: '',
     resolution: 'all',
     fps: 'all',
     videoCodec: 'all',
@@ -68,6 +85,8 @@ export function countAdvancedFilters(filter: ClipFilterState): number {
   if (filter.searchIn !== 'all') count += 1;
   if (filter.hasNotesOnly) count += 1;
   if (filter.source !== 'all') count += 1;
+  if (filter.selectedPeople.length > 0) count += 1;
+  if (filter.dateFrom || filter.dateTo) count += 1;
   if (filter.resolution !== 'all') count += 1;
   if (filter.fps !== 'all') count += 1;
   if (filter.videoCodec !== 'all') count += 1;
@@ -86,6 +105,8 @@ export function hasAnyActiveFilter(filter: ClipFilterState): boolean {
 }
 
 export function extractFilterFacets(logs: FilmLog[]): ClipFilterFacets {
+  const peopleMap = new Map<string, string>();
+  const datesSet = new Set<string>();
   const resolutions = new Set<string>();
   const fpsList = new Set<string>();
   const videoCodecs = new Set<string>();
@@ -93,6 +114,15 @@ export function extractFilterFacets(logs: FilmLog[]): ClipFilterFacets {
   const audioChannelsList = new Set<string>();
 
   for (const log of logs) {
+    for (const person of log.people) {
+      const trimmed = person.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (!peopleMap.has(key)) peopleMap.set(key, trimmed);
+    }
+    const d = getEffectiveClipDate(log);
+    if (d) datesSet.add(d);
+
     if (log.tech.resolution.trim()) resolutions.add(log.tech.resolution.trim());
     if (log.tech.fps.trim()) fpsList.add(log.tech.fps.trim());
     if (log.tech.videoCodec.trim()) videoCodecs.add(log.tech.videoCodec.trim());
@@ -104,6 +134,8 @@ export function extractFilterFacets(logs: FilmLog[]): ClipFilterFacets {
     a.localeCompare(b, 'sv', { numeric: true, sensitivity: 'base' });
 
   return {
+    peopleList: Array.from(peopleMap.values()).sort(naturalSort),
+    datesList: Array.from(datesSet).sort((a, b) => b.localeCompare(a)),
     resolutions: Array.from(resolutions).sort(naturalSort),
     fpsList: Array.from(fpsList).sort(naturalSort),
     videoCodecs: Array.from(videoCodecs).sort(naturalSort),
@@ -116,7 +148,6 @@ export function parseDurationSeconds(raw: string): number {
   const s = raw.trim().toLowerCase();
   if (!s) return 0;
 
-  // HH:MM:SS or MM:SS (with optional fractional seconds)
   if (s.includes(':')) {
     const parts = s.split(':').map((p) => Number.parseFloat(p));
     if (parts.every((n) => Number.isFinite(n))) {
@@ -125,7 +156,6 @@ export function parseDurationSeconds(raw: string): number {
     }
   }
 
-  // Human strings like "1h 2m 15s", "2 min 30 s", "14.5 s"
   let total = 0;
   let matched = false;
   const hMatch = s.match(/(\d+(?:\.\d+)?)\s*h/);
@@ -160,6 +190,8 @@ function buildSearchHaystack(log: FilmLog, scope: SearchScope): string {
   switch (scope) {
     case 'title_filename':
       return `${log.title} ${log.filename}`.toLowerCase();
+    case 'people':
+      return log.people.join(' ').toLowerCase();
     case 'notes':
       return log.notes.toLowerCase();
     case 'tech':
@@ -168,6 +200,8 @@ function buildSearchHaystack(log: FilmLog, scope: SearchScope): string {
       return [
         log.title,
         log.filename,
+        log.clipDate,
+        ...log.people,
         log.notes,
         LOG_RATING_LABELS[log.rating],
         log.source,
@@ -185,6 +219,10 @@ export function filterLogs(logs: FilmLog[], filter: ClipFilterState): FilmLog[] 
     .split(/\s+/)
     .filter(Boolean);
 
+  const selectedPeopleKeys = filter.selectedPeople.map((p) => p.trim().toLowerCase()).filter(Boolean);
+  const dateFrom = filter.dateFrom.trim();
+  const dateTo = filter.dateTo.trim();
+
   return logs.filter((log) => {
     if (filter.ratings.length > 0 && !filter.ratings.includes(log.rating)) {
       return false;
@@ -197,6 +235,18 @@ export function filterLogs(logs: FilmLog[], filter: ClipFilterState): FilmLog[] 
     }
     if (filter.source !== 'all' && log.source !== filter.source) {
       return false;
+    }
+    if (selectedPeopleKeys.length > 0) {
+      const logPeopleSet = new Set(log.people.map((p) => p.trim().toLowerCase()));
+      for (const reqPerson of selectedPeopleKeys) {
+        if (!logPeopleSet.has(reqPerson)) return false;
+      }
+    }
+    if (dateFrom || dateTo) {
+      const effectiveDate = getEffectiveClipDate(log);
+      if (!effectiveDate) return false;
+      if (dateFrom && effectiveDate < dateFrom) return false;
+      if (dateTo && effectiveDate > dateTo) return false;
     }
     if (filter.resolution !== 'all' && log.tech.resolution.trim() !== filter.resolution) {
       return false;
@@ -268,12 +318,26 @@ export function sortLogs(logs: FilmLog[], sortBy: ClipSortKey): FilmLog[] {
         return secA - secB;
       }
       case 'recorded_desc': {
-        const dateA = a.tech.recordedDate.trim();
-        const dateB = b.tech.recordedDate.trim();
+        const dateA = getEffectiveClipDate(a);
+        const dateB = getEffectiveClipDate(b);
         if (dateA && dateB && dateA !== dateB) return dateB.localeCompare(dateA);
         if (dateA && !dateB) return -1;
         if (!dateA && dateB) return 1;
+        const rawA = a.tech.recordedDate.trim();
+        const rawB = b.tech.recordedDate.trim();
+        if (rawA && rawB && rawA !== rawB) return rawB.localeCompare(rawA);
         return b.createdAt.localeCompare(a.createdAt);
+      }
+      case 'recorded_asc': {
+        const dateA = getEffectiveClipDate(a);
+        const dateB = getEffectiveClipDate(b);
+        if (dateA && dateB && dateA !== dateB) return dateA.localeCompare(dateB);
+        if (dateA && !dateB) return -1;
+        if (!dateA && dateB) return 1;
+        const rawA = a.tech.recordedDate.trim();
+        const rawB = b.tech.recordedDate.trim();
+        if (rawA && rawB && rawA !== rawB) return rawA.localeCompare(rawB);
+        return a.createdAt.localeCompare(b.createdAt);
       }
       case 'newest':
       default:

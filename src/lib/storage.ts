@@ -87,11 +87,31 @@ function normalizeLog(raw: unknown): FilmLog | null {
   const rawTech =
     typeof r.tech === 'object' && r.tech !== null ? (r.tech as Record<string, unknown>) : {};
 
+  const rawClipDate = typeof r.clipDate === 'string' ? r.clipDate.trim() : '';
+  const clipDate = /^\d{4}-\d{2}-\d{2}$/.test(rawClipDate) ? rawClipDate : '';
+
+  const people: string[] = [];
+  if (Array.isArray(r.people)) {
+    const seen = new Set<string>();
+    for (const item of r.people) {
+      if (typeof item !== 'string') continue;
+      const cleaned = item.trim().slice(0, 80);
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      people.push(cleaned);
+      if (people.length >= 25) break;
+    }
+  }
+
   return {
     id,
     projectId,
     title,
     filename,
+    clipDate,
+    people,
     rating,
     favorite: Boolean(r.favorite),
     notes: typeof r.notes === 'string' ? r.notes : '',
@@ -208,6 +228,8 @@ export function loadFilmLogs(): FilmLog[] {
                   ? `${(item.fileSizeMb / 1024).toFixed(2)} GB`
                   : `${item.fileSizeMb.toFixed(1)} MB`;
             }
+            const rawShootDate = typeof item.shootDate === 'string' ? item.shootDate.trim() : '';
+            const clipDate = /^\d{4}-\d{2}-\d{2}$/.test(rawShootDate) ? rawShootDate : '';
             return {
               id: typeof item.id === 'string' ? item.id : createUid('log'),
               projectId: typeof item.projectId === 'string' ? item.projectId : '',
@@ -218,6 +240,8 @@ export function loadFilmLogs(): FilmLog[] {
                     ? item.filename
                     : 'Untitled clip',
               filename: typeof item.filename === 'string' ? item.filename : '',
+              clipDate,
+              people: [],
               rating: mapLegacyRating(item.rating),
               favorite: Boolean(item.favorite),
               notes: typeof item.notes === 'string' ? item.notes : '',
@@ -276,6 +300,8 @@ export function createBlankFilmLog(projectId: string): FilmLog {
     projectId,
     title: '',
     filename: '',
+    clipDate: '',
+    people: [],
     rating: 'unrated',
     favorite: false,
     notes: '',

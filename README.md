@@ -116,3 +116,12 @@ I MediaInfo-appen (GUI) väljer du **View → JSON** och sedan **File → Export
 ├── firebase-blueprint.json     # Datamodell och schema för Firestore
 └── vite.config.ts              # Vite- och PWA-konfiguration
 ```
+
+---
+
+## License
+
+- **Source code:** The source code of this web app is licensed under the [MIT License](./LICENSE).
+- **Creative content & media:** Original creative content and media (such as videos, images, audio, and text) created by the author are licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- **Third-party assets:** Third-party libraries, APIs, and external assets remain subject to their respective licenses.
+

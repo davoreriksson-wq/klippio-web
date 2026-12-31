@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { ChevronRight, Cloud, CloudUpload, Settings } from 'lucide-react';
+import { ChevronRight, Cloud, CloudUpload, HelpCircle, Settings } from 'lucide-react';
 import { auth, googleProvider } from './lib/firebase';
 import {
   DENSITY_KEY,
@@ -44,6 +44,7 @@ import { FilmLogDetailView } from './components/FilmLogDetailView';
 import { PdfExportModal } from './components/PdfExportModal';
 import { PrintSheet } from './components/PrintSheet';
 import { SettingsModal } from './components/SettingsModal';
+import { AppFooter, AppInfoModal, type InfoModalSection } from './components/AppInfoModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
@@ -95,6 +96,7 @@ export default function App() {
     readStoredViewMode(CLIPS_VIEW_KEY, 'list'),
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [infoModalSection, setInfoModalSection] = useState<InfoModalSection | null>(null);
 
   const resolvedTheme: 'light' | 'dark' = themePref === 'system' ? systemTheme : themePref;
 
@@ -628,7 +630,7 @@ export default function App() {
             )}
           </div>
 
-          {/* Right Actions: PWA Install + Account Sign-In/Avatar + Settings */}
+          {/* Right Actions: PWA Install + Account Sign-In/Avatar + Help + Settings */}
           <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton />
 
@@ -672,9 +674,20 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setInfoModalSection('how-it-works')}
+              title="Så funkar det"
+              aria-label="Hjälp – Så funkar det"
+              className="min-h-[40px] px-3 py-2 rounded-full bg-m3-surface-container text-xs font-bold text-m3-on-surface inline-flex items-center gap-1.5 hover:bg-m3-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4 text-m3-on-surface-variant" strokeWidth={2} />
+              <span className="hidden sm:inline">Hjälp</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open settings"
-              className="min-h-[40px] px-3.5 py-2 rounded-full bg-m3-surface-container text-xs font-bold text-m3-on-surface inline-flex items-center gap-2 hover:bg-m3-surface-high transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-full bg-m3-surface-container text-xs font-bold text-m3-on-surface inline-flex items-center gap-2 hover:bg-m3-surface-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Settings className="w-4 h-4 text-m3-on-surface-variant" strokeWidth={2} />
               <span className="hidden sm:inline">Settings</span>
@@ -683,7 +696,8 @@ export default function App() {
         </header>
 
         {/* Frameless Full-Canvas Workspace */}
-        <main className="flex-1 min-h-0 overflow-y-auto bg-m3-surface">
+        <main className="flex-1 min-h-0 overflow-y-auto bg-m3-surface flex flex-col">
+          <div className="flex-1">
             {/* Local -> Cloud migration banner when signed in with local browser data */}
             {user && pendingLocalCount > 0 && (
               <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-6">
@@ -794,6 +808,8 @@ export default function App() {
                 onOpenPdfExport={openProjectPdfExport}
               />
             )}
+          </div>
+          <AppFooter onOpenSection={setInfoModalSection} />
         </main>
       </div>
 
@@ -801,6 +817,13 @@ export default function App() {
       <div className="no-print">
         <OfflineIndicator />
       </div>
+
+      {/* User Info, Privacy, Terms & Contact Modal */}
+      <AppInfoModal
+        section={infoModalSection}
+        onChangeSection={setInfoModalSection}
+        onClose={() => setInfoModalSection(null)}
+      />
 
       {/* Settings Dialog */}
       <SettingsModal

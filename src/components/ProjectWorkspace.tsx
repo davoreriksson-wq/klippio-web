@@ -505,6 +505,11 @@ export function ProjectWorkspace({
                 </div>
               </div>
             </div>
+
+            <p className="text-[11px] text-m3-on-surface-variant/85 pt-1">
+              AI kan göra misstag. Granska viktig information och ange inga känsliga
+              personuppgifter.
+            </p>
           </div>
         )}
       </section>

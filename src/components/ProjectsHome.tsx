@@ -526,6 +526,10 @@ export function ProjectsHome({
                   placeholder="Short summary of the shoot, delivery notes, or location..."
                   className="w-full px-3.5 py-2.5 text-sm rounded-2xl bg-m3-surface-container text-m3-on-surface placeholder:text-m3-on-surface-variant/65 focus:outline-none focus:ring-2 focus:ring-m3-primary/35 resize-none"
                 />
+                <p className="text-[11px] text-m3-on-surface-variant/85 mt-1.5 leading-snug">
+                  AI kan göra misstag. Granska viktig information och ange inga känsliga
+                  personuppgifter.
+                </p>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">

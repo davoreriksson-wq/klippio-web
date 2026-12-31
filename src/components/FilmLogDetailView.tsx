@@ -406,6 +406,9 @@ export function FilmLogDetailView({
           placeholder="Write your director notes, best moments, timecode cues, audio remarks, or editing ideas..."
           className="w-full px-4 py-3.5 text-sm leading-relaxed rounded-2xl bg-m3-sheet text-m3-on-surface placeholder:text-m3-on-surface-variant/55 focus:outline-none focus:ring-2 focus:ring-m3-primary/40 resize-y min-h-[170px]"
         />
+        <p className="text-[11px] text-m3-on-surface-variant/85 pt-0.5">
+          AI kan göra misstag. Granska viktig information och ange inga känsliga personuppgifter.
+        </p>
       </section>
 
       {/* Editable Technical Data (from MediaInfo: General, Video, Audio) */}

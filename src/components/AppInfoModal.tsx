@@ -20,8 +20,8 @@ const SECTION_TABS: Array<{ id: InfoModalSection; label: string }> = [
   { id: 'contact', label: 'Kontakt & Feedback' },
 ];
 
-const CONTACT_EMAIL = '[din@epost.se]';
-const CONTROLLER_NAME = '[Ditt namn / företagsnamn]';
+const CONTACT_EMAIL = 'davor.eriksson@gmail.com';
+const CONTROLLER_NAME = 'Davor Radic Eriksson';
 
 interface AppFooterProps {
   onOpenSection: (section: InfoModalSection) => void;

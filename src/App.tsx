@@ -44,7 +44,7 @@ import { FilmLogDetailView } from './components/FilmLogDetailView';
 import { PdfExportModal } from './components/PdfExportModal';
 import { PrintSheet } from './components/PrintSheet';
 import { SettingsModal } from './components/SettingsModal';
-import { AppFooter, AppInfoModal, type InfoModalSection } from './components/AppInfoModal';
+import { AppInfoModal, type InfoModalSection } from './components/AppInfoModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
@@ -696,8 +696,7 @@ export default function App() {
         </header>
 
         {/* Frameless Full-Canvas Workspace */}
-        <main className="flex-1 min-h-0 overflow-y-auto bg-m3-surface flex flex-col">
-          <div className="flex-1">
+        <main className="flex-1 min-h-0 overflow-y-auto bg-m3-surface">
             {/* Local -> Cloud migration banner when signed in with local browser data */}
             {user && pendingLocalCount > 0 && (
               <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-6">
@@ -808,8 +807,6 @@ export default function App() {
                 onOpenPdfExport={openProjectPdfExport}
               />
             )}
-          </div>
-          <AppFooter onOpenSection={setInfoModalSection} />
         </main>
       </div>
 

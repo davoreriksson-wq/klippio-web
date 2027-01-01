@@ -123,7 +123,7 @@ export function ProjectWorkspace({
     readStoredBool(FILTER_BAR_EXPANDED_KEY, true),
   );
   const [filter, setFilter] = useState<ClipFilterState>(() => createDefaultClipFilter());
-  const [sortBy, setSortBy] = useState<ClipSortKey>('newest');
+  const [sortBy, setSortBy] = useState<ClipSortKey>('filename_asc');
   const [draggingOver, setDraggingOver] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importNotice, setImportNotice] = useState<{
@@ -242,7 +242,7 @@ export function ProjectWorkspace({
     (filter.favoritesOnly ? 1 : 0) +
     countAdvancedFilters(filter);
   const activeSortLabel =
-    CLIP_SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label ?? 'Newest added';
+    CLIP_SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label ?? 'Filename A–Ö';
 
   const filledRoles = project.roles.filter((r) => r.role.trim() || r.name.trim());
   const collapsedSummaryParts = [

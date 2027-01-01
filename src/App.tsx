@@ -148,7 +148,7 @@ export default function App() {
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [pdfLockedLogId, setPdfLockedLogId] = useState<string | null>(null);
   const [pdfInitialFilter, setPdfInitialFilter] = useState<ClipFilterState | null>(null);
-  const [pdfInitialSortBy, setPdfInitialSortBy] = useState<ClipSortKey>('newest');
+  const [pdfInitialSortBy, setPdfInitialSortBy] = useState<ClipSortKey>('filename_asc');
   const [printPayload, setPrintPayload] = useState<PrintPayload | null>(null);
 
   // Debounced cloud write queues (prevents keystroke writes and typing jitter)
@@ -527,7 +527,7 @@ export default function App() {
     if (!activeProject) return;
     setPdfLockedLogId(null);
     setPdfInitialFilter(filter ?? null);
-    setPdfInitialSortBy(sortBy ?? 'newest');
+    setPdfInitialSortBy(sortBy ?? 'filename_asc');
     setPdfModalOpen(true);
   };
 
@@ -535,7 +535,7 @@ export default function App() {
     if (!activeProject) return;
     setPdfLockedLogId(logId);
     setPdfInitialFilter(null);
-    setPdfInitialSortBy('newest');
+    setPdfInitialSortBy('filename_asc');
     setPdfModalOpen(true);
   };
 

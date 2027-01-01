@@ -98,7 +98,7 @@ export function PdfExportModal({
   logs,
   lockedSingleLogId,
   initialFilter,
-  initialSortBy = 'newest',
+  initialSortBy = 'filename_asc',
   onClose,
   onTriggerExport,
 }: PdfExportModalProps) {

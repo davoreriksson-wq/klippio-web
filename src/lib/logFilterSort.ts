@@ -15,13 +15,13 @@ export type ClipSortKey =
   | 'duration_asc';
 
 export const CLIP_SORT_OPTIONS: Array<{ value: ClipSortKey; label: string }> = [
+  { value: 'filename_asc', label: 'Filename A–Ö' },
   { value: 'newest', label: 'Newest added' },
   { value: 'oldest', label: 'Oldest added' },
   { value: 'recorded_desc', label: 'Date (Newest)' },
   { value: 'recorded_asc', label: 'Date (Oldest)' },
   { value: 'title_asc', label: 'Title A–Ö' },
   { value: 'title_desc', label: 'Title Ö–A' },
-  { value: 'filename_asc', label: 'Filename A–Ö' },
   { value: 'rating', label: 'Rating (Best first)' },
   { value: 'duration_desc', label: 'Duration (Longest)' },
   { value: 'duration_asc', label: 'Duration (Shortest)' },

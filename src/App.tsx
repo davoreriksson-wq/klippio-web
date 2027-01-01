@@ -42,17 +42,11 @@ import { ProjectsHome } from './components/ProjectsHome';
 import { ProjectWorkspace } from './components/ProjectWorkspace';
 import { FilmLogDetailView } from './components/FilmLogDetailView';
 import { PdfExportModal } from './components/PdfExportModal';
-import { PrintSheet } from './components/PrintSheet';
 import { SettingsModal } from './components/SettingsModal';
 import { AppInfoModal, type InfoModalSection } from './components/AppInfoModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
-
-interface PrintPayload {
-  project: KlippioProject;
-  logs: FilmLog[];
-  config: PdfExportConfig;
-}
+import { downloadFilmLogPdf } from './lib/pdfGenerator';
 
 const CLOUD_SAVE_DEBOUNCE_MS = 1200;
 const PROJECTS_VIEW_KEY = 'klippio_projects_view_v1';
@@ -144,12 +138,13 @@ export default function App() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [activeLogId, setActiveLogId] = useState<string | null>(null);
 
-  // PDF Export Modal & Print Sheet State
+  // PDF Export Modal State
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [pdfLockedLogId, setPdfLockedLogId] = useState<string | null>(null);
   const [pdfInitialFilter, setPdfInitialFilter] = useState<ClipFilterState | null>(null);
   const [pdfInitialSortBy, setPdfInitialSortBy] = useState<ClipSortKey>('filename_asc');
-  const [printPayload, setPrintPayload] = useState<PrintPayload | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfExportError, setPdfExportError] = useState<string | null>(null);
 
   // Debounced cloud write queues (prevents keystroke writes and typing jitter)
   const pendingProjectSavesRef = useRef<
@@ -362,8 +357,8 @@ export default function App() {
   }, [activeProjectLogs]);
 
   // Project Actions
-  const handleCreateProject = (name: string, description: string) => {
-    const created = createNewProject(name, description);
+  const handleCreateProject = (name: string, description: string, year: string) => {
+    const created = createNewProject(name, description, year);
     setProjects((prev) => [created, ...prev]);
     setActiveProjectId(created.id);
     setActiveLogId(null);
@@ -528,6 +523,7 @@ export default function App() {
     setPdfLockedLogId(null);
     setPdfInitialFilter(filter ?? null);
     setPdfInitialSortBy(sortBy ?? 'filename_asc');
+    setPdfExportError(null);
     setPdfModalOpen(true);
   };
 
@@ -536,47 +532,25 @@ export default function App() {
     setPdfLockedLogId(logId);
     setPdfInitialFilter(null);
     setPdfInitialSortBy('filename_asc');
+    setPdfExportError(null);
     setPdfModalOpen(true);
   };
 
-  const handleTriggerExport = (config: PdfExportConfig) => {
-    if (!activeProject) return;
-    setPdfModalOpen(false);
-    setPrintPayload({
-      project: activeProject,
-      logs: activeProjectLogs,
-      config,
-    });
+  const handleTriggerExport = async (config: PdfExportConfig) => {
+    if (!activeProject || exportingPdf) return;
+    setExportingPdf(true);
+    setPdfExportError(null);
+    try {
+      await downloadFilmLogPdf(activeProject, activeProjectLogs, config);
+      setPdfModalOpen(false);
+    } catch (err) {
+      setPdfExportError(
+        err instanceof Error ? err.message : 'Could not generate PDF. Please try again.',
+      );
+    } finally {
+      setExportingPdf(false);
+    }
   };
-
-  // Launch browser print dialog cleanly after PrintSheet mounts and web fonts are ready
-  useEffect(() => {
-    if (!printPayload) return;
-
-    let cancelled = false;
-    const fontsReady =
-      typeof document !== 'undefined' && 'fonts' in document
-        ? document.fonts.ready
-        : Promise.resolve();
-
-    const triggerPrint = () => {
-      if (cancelled) return;
-      window.requestAnimationFrame(() => {
-        if (cancelled) return;
-        window.requestAnimationFrame(() => {
-          if (!cancelled) {
-            window.print();
-          }
-        });
-      });
-    };
-
-    void fontsReady.then(triggerPrint, triggerPrint);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [printPayload]);
 
   const userInitials = (user?.displayName || user?.email || 'K')
     .split(/\s+/)
@@ -850,18 +824,15 @@ export default function App() {
         lockedSingleLogId={pdfLockedLogId}
         initialFilter={pdfInitialFilter}
         initialSortBy={pdfInitialSortBy}
-        onClose={() => setPdfModalOpen(false)}
+        exporting={exportingPdf}
+        exportError={pdfExportError}
+        onClose={() => {
+          if (!exportingPdf) {
+            setPdfModalOpen(false);
+          }
+        }}
         onTriggerExport={handleTriggerExport}
       />
-
-      {/* Dedicated Landscape A4 Print View (visible only during print / Save as PDF) */}
-      {printPayload && (
-        <PrintSheet
-          project={printPayload.project}
-          logs={printPayload.logs}
-          config={printPayload.config}
-        />
-      )}
     </>
   );
 }

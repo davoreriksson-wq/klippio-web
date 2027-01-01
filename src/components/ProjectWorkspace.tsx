@@ -276,6 +276,11 @@ export function ProjectWorkspace({
             <h1 className="font-editorial text-2xl sm:text-3xl text-m3-on-surface tracking-tight truncate">
               {project.name}
             </h1>
+            {project.year && (
+              <span className="text-sm font-mono tabular-nums text-m3-on-surface-variant">
+                {project.year}
+              </span>
+            )}
             <span className="text-xs font-mono tabular-nums text-m3-on-surface-variant">
               {logs.length} {logs.length === 1 ? 'film log' : 'film logs'}
             </span>
@@ -328,9 +333,9 @@ export function ProjectWorkspace({
 
         {infoExpanded && (
           <div className="px-5 sm:px-6 pb-6 pt-2 space-y-6">
-            {/* Project Name & Description */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+            {/* Project Name, Year & Description */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-5">
                 <label htmlFor="proj-name-edit" className={labelClass}>
                   Project name
                 </label>
@@ -344,7 +349,24 @@ export function ProjectWorkspace({
                   className={inputClass}
                 />
               </div>
-              <div>
+              <div className="md:col-span-2">
+                <label htmlFor="proj-year-edit" className={labelClass}>
+                  Year
+                </label>
+                <input
+                  id="proj-year-edit"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={project.year}
+                  onChange={(e) =>
+                    updateProjectFields({ year: e.target.value.replace(/\D/g, '').slice(0, 4) })
+                  }
+                  placeholder={String(new Date().getFullYear())}
+                  className={`${inputClass} font-mono tabular-nums`}
+                />
+              </div>
+              <div className="md:col-span-5">
                 <label htmlFor="proj-desc-edit" className={labelClass}>
                   Description
                 </label>

@@ -46,6 +46,10 @@ service cloud.firestore {
       return val is string && val.size() <= maxLen;
     }
 
+    function isOptionalYear(val) {
+      return val is string && val.size() <= 4 && val.matches('^$|^\\d{4}$');
+    }
+
     function isOptionalIsoDate(val) {
       return val is string && val.size() <= 10 && val.matches('^$|^\\d{4}-\\d{2}-\\d{2}$');
     }
@@ -119,6 +123,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId',
           'name',
+          'year',
           'description',
           'roles',
           'generalTech',
@@ -128,6 +133,7 @@ service cloud.firestore {
         && isValidId(data.ownerId)
         && data.ownerId == request.auth.uid
         && isRequiredStr(data.name, 1, 120)
+        && (!('year' in data) || isOptionalYear(data.year))
         && isOptionalStr(data.description, 1000)
         && isValidRolesList(data.roles)
         && isValidGeneralTech(data.generalTech)
@@ -447,6 +453,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly([
             'name',
+            'year',
             'description',
             'roles',
             'generalTech',

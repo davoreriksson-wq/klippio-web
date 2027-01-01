@@ -50,13 +50,21 @@ function timestampToIso(value: unknown): string {
   return new Date().toISOString();
 }
 
+function sanitizeYear(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  const trimmed = val.trim();
+  return /^\d{4}$/.test(trimmed) ? trimmed : '';
+}
+
 export function sanitizeProjectForCloud(project: KlippioProject): {
   name: string;
+  year: string;
   description: string;
   roles: ProjectRole[];
   generalTech: ProjectGeneralTech;
 } {
   const name = trimStr(project.name.trim() || 'Untitled project', 120) || 'Untitled project';
+  const year = sanitizeYear(project.year);
   const description = trimStr(project.description, 1000);
   const roles: ProjectRole[] = (Array.isArray(project.roles) ? project.roles : [])
     .slice(0, 25)
@@ -76,7 +84,7 @@ export function sanitizeProjectForCloud(project: KlippioProject): {
     notes: trimStr(rawTech.notes, 2000),
   };
 
-  return { name, description, roles, generalTech };
+  return { name, year, description, roles, generalTech };
 }
 
 function sanitizeClipDate(val: unknown): string {
@@ -188,6 +196,7 @@ export function subscribeToKlippioProjects(
         return {
           id: docSnap.id,
           name: trimStr(data.name, 120) || 'Untitled project',
+          year: sanitizeYear(data.year),
           description: trimStr(data.description, 1000),
           roles,
           generalTech: {

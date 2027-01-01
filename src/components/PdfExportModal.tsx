@@ -3,8 +3,9 @@ import {
   ArrowUpDown,
   Check,
   CheckSquare,
+  Download,
   FileText,
-  Printer,
+  Loader2,
   Square,
   Star,
   X,
@@ -30,6 +31,7 @@ import {
   type ClipSortKey,
 } from '../lib/logFilterSort';
 import { ClipFilterBar } from './ClipFilterBar';
+import { buildPdfFilename } from '../lib/pdfGenerator';
 
 interface PdfExportModalProps {
   open: boolean;
@@ -38,8 +40,10 @@ interface PdfExportModalProps {
   lockedSingleLogId: string | null;
   initialFilter?: ClipFilterState | null;
   initialSortBy?: ClipSortKey;
+  exporting?: boolean;
+  exportError?: string | null;
   onClose: () => void;
-  onTriggerExport: (config: PdfExportConfig) => void;
+  onTriggerExport: (config: PdfExportConfig) => void | Promise<void>;
 }
 
 const SECTION_OPTIONS: Array<{
@@ -99,6 +103,8 @@ export function PdfExportModal({
   lockedSingleLogId,
   initialFilter,
   initialSortBy = 'filename_asc',
+  exporting = false,
+  exportError = null,
   onClose,
   onTriggerExport,
 }: PdfExportModalProps) {
@@ -135,11 +141,11 @@ export function PdfExportModal({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !exporting) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, exporting, onClose]);
 
   const singleLog = useMemo(
     () => (lockedSingleLogId ? logs.find((l) => l.id === lockedSingleLogId) ?? null : null),
@@ -154,6 +160,8 @@ export function PdfExportModal({
 
   if (!open || !project) return null;
 
+  const exportFilename = buildPdfFilename(project);
+
   const effectiveSelectedIds = lockedSingleLogId
     ? singleLog
       ? [singleLog.id]
@@ -166,7 +174,7 @@ export function PdfExportModal({
     detailMode === 'detailed' ? { ...DEFAULT_EXPORT_SECTIONS } : sections;
 
   const hasAnySection = Object.values(effectiveSections).some(Boolean);
-  const canExport = effectiveSelectedIds.length > 0 && hasAnySection;
+  const canExport = effectiveSelectedIds.length > 0 && hasAnySection && !exporting;
 
   const toggleClipInclusion = (id: string) => {
     setExcludedIds((prev) => {
@@ -216,7 +224,7 @@ export function PdfExportModal({
       aria-modal="true"
       aria-labelledby="pdf-export-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !exporting) onClose();
       }}
     >
       <div className="w-full max-w-3xl bg-m3-sheet rounded-[28px] shadow-2xl my-auto max-h-[92vh] flex flex-col overflow-hidden">
@@ -228,15 +236,16 @@ export function PdfExportModal({
             </h2>
             <p className="text-xs text-m3-on-surface-variant mt-1 truncate">
               {lockedSingleLogId && singleLog
-                ? `${project.name} · ${singleLog.title || singleLog.filename || 'Untitled clip'}`
-                : `${project.name} · Landscape A4`}
+                ? `${project.name}${project.year ? ` (${project.year})` : ''} · ${singleLog.title || singleLog.filename || 'Untitled clip'}`
+                : `${project.name}${project.year ? ` (${project.year})` : ''} · Landscape A4`}
             </p>
           </div>
           <button
             type="button"
+            disabled={exporting}
             onClick={onClose}
             aria-label="Close export dialog"
-            className="w-9 h-9 rounded-full flex items-center justify-center bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface disabled:opacity-45 transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -569,13 +578,31 @@ export function PdfExportModal({
             )}
           </section>
 
-          {/* Landscape A4 Format Notice */}
-          <div className="px-4 py-3 rounded-2xl bg-m3-surface-container text-[11px] text-m3-on-surface-variant leading-relaxed">
-            Formatted for <strong className="text-m3-on-surface">A4 Landscape</strong> with
-            Klippio&apos;s typography (IBM Plex Sans &amp; IBM Plex Mono) and full support for
-            Swedish characters (å, ä, ö). Choose{' '}
-            <strong className="text-m3-on-surface">Save as PDF</strong> in the print dialog.
+          {/* Landscape A4 Format & Direct Download Filename Preview */}
+          <div className="px-4 py-3 rounded-2xl bg-m3-surface-container text-[11px] text-m3-on-surface-variant leading-relaxed space-y-1.5">
+            <div>
+              Downloads directly as an <strong className="text-m3-on-surface">A4 Landscape PDF</strong>{' '}
+              with Klippio&apos;s typography (IBM Plex Sans &amp; IBM Plex Mono) and full support
+              for Swedish characters (å, ä, ö).
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-m3-on-surface-variant">
+                Filename:
+              </span>
+              <code className="px-2 py-0.5 rounded-md bg-m3-surface-container-high text-m3-on-surface font-mono text-[11px] break-all">
+                {exportFilename}
+              </code>
+            </div>
           </div>
+
+          {exportError && (
+            <div
+              role="alert"
+              className="px-4 py-3 rounded-2xl bg-[#FEF2F2] dark:bg-[#DC2626]/15 text-xs text-[#991B1B] dark:text-[#FCA5A5]"
+            >
+              {exportError}
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
@@ -587,8 +614,9 @@ export function PdfExportModal({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={exporting}
               onClick={onClose}
-              className="min-h-[40px] px-4 py-2 rounded-full bg-m3-surface-container text-xs font-bold text-m3-on-surface hover:bg-m3-surface-high transition-colors cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-full bg-m3-surface-container text-xs font-bold text-m3-on-surface hover:bg-m3-surface-high disabled:opacity-45 transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -598,8 +626,17 @@ export function PdfExportModal({
               onClick={handleExport}
               className="min-h-[40px] px-5 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-45 transition-opacity cursor-pointer"
             >
-              <Printer className="w-4 h-4" strokeWidth={2} />
-              <span>Save as PDF</span>
+              {exporting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
+                  <span>Generating PDF...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" strokeWidth={2} />
+                  <span>Download PDF</span>
+                </>
+              )}
             </button>
           </div>
         </div>

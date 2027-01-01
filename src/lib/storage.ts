@@ -44,9 +44,13 @@ function normalizeProject(raw: unknown): KlippioProject | null {
       : {};
   const emptyTech = createEmptyGeneralTech();
 
+  const rawYear = typeof r.year === 'string' ? r.year.trim() : '';
+  const year = /^\d{4}$/.test(rawYear) ? rawYear : '';
+
   return {
     id,
     name,
+    year,
     description: typeof r.description === 'string' ? r.description : '',
     roles,
     generalTech: {
@@ -280,11 +284,13 @@ export function clearLocalKlippioData(): void {
   }
 }
 
-export function createNewProject(name: string, description = ''): KlippioProject {
+export function createNewProject(name: string, description = '', year = ''): KlippioProject {
   const now = new Date().toISOString();
+  const cleanYear = /^\d{4}$/.test(year.trim()) ? year.trim() : '';
   return {
     id: createUid('proj'),
     name: name.trim() || 'Untitled project',
+    year: cleanYear,
     description: description.trim(),
     roles: [],
     generalTech: createEmptyGeneralTech(),

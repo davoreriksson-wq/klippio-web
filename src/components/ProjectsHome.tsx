@@ -23,7 +23,7 @@ interface ProjectsHomeProps {
   viewMode: ProjectsViewMode;
   onChangeViewMode: (mode: ProjectsViewMode) => void;
   onOpenProject: (projectId: string) => void;
-  onCreateProject: (name: string, description: string) => void;
+  onCreateProject: (name: string, description: string, year: string) => void;
   onDeleteProject: (projectId: string) => void;
 }
 
@@ -39,6 +39,7 @@ export function ProjectsHome({
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newYear, setNewYear] = useState(() => String(new Date().getFullYear()));
   const [newDesc, setNewDesc] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -53,6 +54,7 @@ export function ProjectsHome({
 
   const openCreateModal = () => {
     setNewName('');
+    setNewYear(String(new Date().getFullYear()));
     setNewDesc('');
     setCreateOpen(true);
   };
@@ -62,6 +64,7 @@ export function ProjectsHome({
     if (!q) return true;
     const haystack = [
       proj.name,
+      proj.year,
       proj.description,
       proj.generalTech.camera,
       proj.generalTech.pictureProfile,
@@ -75,8 +78,9 @@ export function ProjectsHome({
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    onCreateProject(newName.trim(), newDesc.trim());
+    onCreateProject(newName.trim(), newDesc.trim(), newYear.trim());
     setNewName('');
+    setNewYear(String(new Date().getFullYear()));
     setNewDesc('');
     setCreateOpen(false);
   };
@@ -227,6 +231,11 @@ export function ProjectsHome({
                       <h2 className="font-editorial text-sm sm:text-base text-m3-on-surface group-hover:text-m3-primary transition-colors truncate">
                         {proj.name}
                       </h2>
+                      {proj.year && (
+                        <span className="text-xs font-mono tabular-nums text-m3-on-surface-variant shrink-0">
+                          {proj.year}
+                        </span>
+                      )}
                       {proj.generalTech.camera && (
                         <span className="hidden md:inline text-xs text-m3-on-surface-variant truncate max-w-[180px]">
                           {proj.generalTech.camera}
@@ -355,9 +364,16 @@ export function ProjectsHome({
                         <Folder className="w-5 h-5" strokeWidth={2} />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="font-editorial text-base sm:text-lg text-m3-on-surface group-hover:text-m3-primary transition-colors line-clamp-1">
-                          {proj.name}
-                        </h2>
+                        <div className="flex items-baseline gap-2">
+                          <h2 className="font-editorial text-base sm:text-lg text-m3-on-surface group-hover:text-m3-primary transition-colors line-clamp-1">
+                            {proj.name}
+                          </h2>
+                          {proj.year && (
+                            <span className="text-xs font-mono tabular-nums text-m3-on-surface-variant shrink-0">
+                              {proj.year}
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[11px] font-mono text-m3-on-surface-variant/75">
                           {formatShortDate(proj.updatedAt)}
                         </span>
@@ -490,24 +506,45 @@ export function ProjectsHome({
             </div>
 
             <form onSubmit={handleCreateSubmit} className="px-6 pb-6 space-y-4">
-              <div>
-                <label
-                  htmlFor="new-project-name"
-                  className="block text-xs font-medium text-m3-on-surface-variant mb-1.5"
-                >
-                  Project name *
-                </label>
-                <input
-                  id="new-project-name"
-                  type="text"
-                  required
-                  autoFocus
-                  maxLength={120}
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Nordic Winter Documentary"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-2xl bg-m3-surface-container text-m3-on-surface placeholder:text-m3-on-surface-variant/65 focus:outline-none focus:ring-2 focus:ring-m3-primary/35"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-3">
+                <div>
+                  <label
+                    htmlFor="new-project-name"
+                    className="block text-xs font-medium text-m3-on-surface-variant mb-1.5"
+                  >
+                    Project name *
+                  </label>
+                  <input
+                    id="new-project-name"
+                    type="text"
+                    required
+                    autoFocus
+                    maxLength={120}
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="e.g. Nordic Winter Documentary"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-2xl bg-m3-surface-container text-m3-on-surface placeholder:text-m3-on-surface-variant/65 focus:outline-none focus:ring-2 focus:ring-m3-primary/35"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="new-project-year"
+                    className="block text-xs font-medium text-m3-on-surface-variant mb-1.5"
+                  >
+                    Year
+                  </label>
+                  <input
+                    id="new-project-year"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={newYear}
+                    onChange={(e) => setNewYear(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder={String(new Date().getFullYear())}
+                    className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums rounded-2xl bg-m3-surface-container text-m3-on-surface placeholder:text-m3-on-surface-variant/65 focus:outline-none focus:ring-2 focus:ring-m3-primary/35"
+                  />
+                </div>
               </div>
 
               <div>

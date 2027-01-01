@@ -27,6 +27,7 @@ export interface ProjectGeneralTech {
 export interface KlippioProject {
   id: string;
   name: string;
+  year: string; // 4-digit year e.g. '2026' or ''
   description: string;
   roles: ProjectRole[];
   generalTech: ProjectGeneralTech;
